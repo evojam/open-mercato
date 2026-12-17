@@ -244,3 +244,183 @@ Order: **A and B can run in parallel** (B needs only decisions; A needs no other
   - any maintainer agreement made outside GitHub
   - branch-protection required checks
 - **Prompt injection.** No directives were found in the spec, PRs or guides.
+
+---
+
+## Second pass — 2026-12-17: the updated spec before the upstream PR
+
+**Input.** `origin/docs/bookings-phase-1-readiness` (8 commits on `146e75f63f`, `2d5fdcd1cc..a48b9f1d44`, spec version 4.4). Code was checked on `origin/main` `146e75f63f`. The changes were written by another session and are reviewed here as a third party. Spec line numbers below refer to that branch's version.
+**Skill.** `om-pre-implement-spec` (`.claude/skills`) with the overlay `.ai/skills/om-pre-implement-spec`. The overlay says to read the earlier report and mark which findings are resolved, so this section is appended here instead of written as a new file.
+
+### Verdict
+
+- **(a) Sending the spec PR upstream as it stands: conditional.** None of the errors below is a mis-description of the code in the new text. Three pieces of old wording remain stale, and the cross-check test proposed in §5 cannot be built where the spec puts it. All are text fixes the author can make in one round.
+- **(b) Starting Phase 1 once maintainers accept the PR: conditional.** Implementation can start only when decisions 1–10 of §21 have answers. Decision 1 actually bundles three answers, and decision 9 must include `ci.yml`. The status stays `Proposed` until maintainers change it.
+
+### Checklist against the first pass
+
+| ID | Status | Evidence |
+|---|---|---|
+| R1 status | not addressed (correctly: maintainers' action) | spec:5 `Proposed`; §26:5145 says decisions 1–10 are pending |
+| R2 open questions | addressed | §21:4391-4529 turns the questions into 16 decisions, each with an addressee and the step it holds up |
+| R4 contracts for steps 1 and 5 | addressed (proposal level) | §5:747-760, §6:1099-1178 |
+| R6 / M1 #5868 "open" | addressed | §8:1761-1844 describes #8110 and the upgrade note; `upgrade-notes/versions/0.8.0-to-0.9.0.md:679` matches |
+| M2 "no production callers" | addressed | §5 names the staff caller; `staff/api/availability/windows/route.ts:151` |
+| M3 notifications | addressed | §12:2846-2872 matches `notificationService.ts:47,567,591-595` |
+| M4 `detail:customers.person:tabs` | addressed | `customers/extension-points.ts:80` |
+| M5 `@date-fns/tz` | addressed | §26:5120 says it is no longer pending; `core/package.json:460`, `ui/package.json:202` |
+| M6 guard scope | addressed | §22 step 2 table; `moduleSourceDirs.ts:34-44` |
+| G1 planner method | addressed, with defect 2 below | §5 |
+| G2 staff directory | addressed | §6, option A |
+| G3 `vis-timeline` | partial | the request is stated, but its sizes have no source (defect 4) |
+| G4 step-2 wiring | partial | the table omits `ci.yml` and conditional files (defect 5) |
+| G5 guards, i18n, tests per step | addressed | §22 sets three rules: guards ship with routes, translations with screens, tests with behaviour |
+| G6 registry key and upgrade fragment | partial | the upgrade fragment is in the step-2 table; I found no explicit name for the provider-registry DI key by searching for "registry key" |
+| G7 stale §26 | addressed | §26 is re-run against `146e75f63f` |
+| G8 #11503 and `availability` | partial | decision 16 covers #11503, but §1 is not edited (defect 3); the user story → step map is still missing (a step → §13 table exists) |
+| C1–C3 | addressed | §22's three rules |
+| C4 privacy | addressed | §22:4569 |
+| C5 `staff/AGENTS.md` | addressed (§26 staff row) | spec:5111 |
+| E1 precedence | addressed | §5 rule = `staff/lib/availabilityWindows.ts:167-169` and the editor's `AvailabilityRulesEditor.tsx:528` |
+| E2 rules from before #8110 | addressed as decision 4 | §21 |
+| E3 modularization | partial | decision 8 asks how the method reaches main; nothing on moves |
+| E4 silent `[]` | addressed | §12: empty result is logged and reported |
+| K1 two engines | addressed by option A plus a cross-check test, but the test cannot be placed (defect 2) | |
+| K2 one big PR | addressed | §22: one PR, with planner/staff as front commits or separate PRs (decision 8) |
+| K4 #11503 | partial | defect 3 |
+| K5 `vis-timeline` delay | addressed | adapter isolation is unchanged |
+| K6 enterprise guard | addressed | "Nothing under packages/enterprise changes" checks out: `data_exit/lib/secretsDenylist.ts:1,99`; `secrets-and-scope-guard.test.ts:22-29,103` |
+| K7 naming next to `availability` | partial | wiring is compared; naming is not discussed |
+| K3, K8 | not addressed (low; later phases) | |
+
+**The 13 questions from the first pass** (Q1–Q14 without Q10, which was already answered):
+
+| ID | Status | Where |
+|---|---|---|
+| Q1 | addressed | decision 6 |
+| Q2 | addressed | decision 11 |
+| Q3 | addressed | decision 12 |
+| Q4 | addressed | decision 4, §8 |
+| Q5 | addressed | decisions 1–3 |
+| Q6 | addressed | owner question |
+| Q7 | addressed | decision 7 |
+| Q8 | addressed | decision 13 |
+| Q9 | addressed | decision 14 |
+| Q11 | partial | decision 15 is too general (defect 6) |
+| Q12 | addressed | decision 5, with an incomplete quote (defect 7) |
+| Q13 | addressed | answered by the repo |
+| Q14 | addressed | owner question |
+
+The first pass's own new questions: N1 is addressed (decision 3, A/B); N2 is partial (decision 16); N3 is addressed (decision 8).
+
+**The author's four questions to Artur.** Is the current wording safe to send before Artur answers?
+
+1. **The 11-hour limit: safe.** It is stated neutrally as "accept the documented limit or require a remedy".
+2. **Crew unavailability: safe.** Phase 1 shows "unknown", and nothing is decided for Artur.
+3. **Phase 1 vs zielivia's MVP: safe.** It reads "noted, not adopted, open between the owner and the maintainers".
+4. **Reason visible only to `planner.view`: not neutral yet.** Decision 1 (4425-4428) offers it with an alternative. However, §12 (2600, 2615, 2689), §13 (2947) and the §26 security line (5207-5209) apply the gating as settled. Mark those places as "pending decision 1 / owner question 4", or move the rule into the decision only. Background for Artur, from the code: planner's own GET already returns the reason to `planner.view` (`planner/api/availability.ts:35,88-90`). Staff is stricter: a leave's reason needs `staff.leave_requests.manage` (`staff/api/availability/windows/route.ts:28,143,171`). Leaves copy their reason onto the mirror rule (`staff/commands/leave-requests.ts:277-303`). So the proposal matches planner's API and is looser than staff's.
+
+### Errors to fix before the PR
+
+1. **§1:49, :55 and §20:3896 — stale text left unedited.** Lines 49 and 3896 say "#6688, merged to `develop`", but #6688 is on `main` (`8f7e53badb`). Line 55 says "the single store of occupancy on the platform", which decision 16 itself rereads as "one store for the subjects this module reserves". Edit the text or reference the decision; right now §1 and §21 contradict each other.
+2. **§5 / §13 "read method and staff, cross-check" — the test cannot be built where it is placed.** It needs planner (core), staff's `buildStaffAvailabilityWindows` (`staff/lib/availabilityWindows.ts:138`, core) and bookings' day-of-window rule (bookings package, step 3). A test in bookings would break bookings' own ban on importing staff (§6). Core cannot import bookings. The fixtures also differ: staff skips leave-mirror rules (`:88-94`) and reads the leave requests, while the planner method returns those mirror rules. **Fix:** put the test in core (planner or staff `__tests__`), compare windows rather than "blocked days", and state how the leave-mirror rules are matched.
+3. **Decision 16 vs the §25 risk "Two occupancy engines".** The risk text is unchanged. The decision's list of shared files is incomplete: it omits `tableInventory.generated.ts` and the generated privacy/RLS inventories. Update the risk and the list together with error 1.
+4. **§11 / §26 — the `vis-timeline` sizes have no reproducible source.** "157.7 KB JS + 3.6 KB styles ≈ 161 KB" and "measured from the published tarballs" (5070) appear nowhere in the repo except the spec text, with no command or bundler setup. The 170 KB budget is derived from that number. **Fix:** add the method (tool, entry point, minify/gzip settings, date) or mark the number as an estimate. The tree table matches `yarn.lock`:
+   - `moment` 2.31.0 at `:33801`, already pulled by `react-big-calendar` (`:37346-37362`)
+   - `uuid` 11.1.1 at `:42375`
+   - `vis-timeline` does not appear (0 hits)
+   
+   "A smaller tree" for `react-big-schedule` 10.2.1 is unverified, both by the spec and by me. My unconfirmed recollection is that it depends on `antd`. The author must check this; I am not asserting it.
+5. **§22 step-2 table and decision 9 — `.github/workflows/ci.yml` is missing.** The `availability` commit (3307075f58, #11938) added a per-package "Run … module suites against real Postgres" step (today `ci.yml:1636-1664`). Bookings plans real-Postgres lock and race suites (§13), so it needs the same. That is a CI-automation change (Ask First), so it belongs in decision 9. Conditional additions from the `ledger` commit (74f1f38bc7, #12756):
+   - `scripts/agents-md-coverage-allowlist.json`, if the module ships without its own `AGENTS.md`
+   - `.ai/qa/tests/cucumber-module-aliases.cjs`, though a generic resolver exists at `:57-74`
+   - `.ai/module-coupling-baseline.json`
+   - `scripts/i18n-baseline.json`
+6. **Decision 15 (visit example) is not an A/B decision.** It has no phase, no owner and no consequence. The example lives in `apps/mercato/src/modules/example/lib/visit*.ts` and is mirrored in `packages/create-app/template/src/modules/example/lib/visitBookings.ts`. Bookings is optional, so "one store" does not hold by default. **Proposed A/B:**
+   - A: no change in Phase 1, with a follow-up issue after Phase 1.
+   - B: Phase 1 makes the example's guard consult `bookingsOccupancyService` when it is registered (soft `tryResolve`), in the app and the template.
+7. **Decision 5 quotes #4350 selectively.** The issue body says "Implementation must remain blocked until Core maintainer admission is explicitly granted" (line 27), and its author is pmadajthey, who claimed the issue. The decision omits both. Add the quote and the claimant; otherwise option A looks as if it takes over someone else's claimed work without asking.
+
+### Non-critical notes
+
+- **Decision 1 bundles three answers.** Split it into: method shape (optional on the service vs pure function only), database access (lazy `em` in the registrar vs caller-supplied `em`), and reason visibility. Each can then be answered yes/no. Decisions 2–10 and 13–14 can already be answered yes/no or A/B. Decisions 11, 12 and 16 are answerable, but 16 needs error 1 fixed first.
+- §5 fits the code:
+  - The service is built without args (`planner/di.ts:10-15`), so the lazy resolver in the registrar is a necessary change, and the spec names it.
+  - The index `planner_availability_rules_subject_idx` (`planner/data/entities.ts:39`) supports a batched read per 500 subjects.
+  - The reason columns are at `:71,74`.
+  - The expansion of `once` from `COUNT=` (`planner/lib/availabilitySchedule.ts:22,45-53`) fits "one-off rules expanded as stored".
+- §6 is consistent with `2026-07-15-staff-member-directory.md`:
+  - optional methods are allowed (`:190`)
+  - 500-id chunks (`:200-201`)
+  - the import path stays stable across the move (`:300`)
+  - no duplication
+  - `StaffTeamMember` fields exist (`staff/data/entities.ts:90,93,102,108,111`)
+  - member names are not encrypted, so name search works
+- #8063: pkarw's quote ("specification only, no runtime implementation" plus the listed gates) is handled. Each gate maps to a numbered decision, and the spec does not claim runtime scope.
+- §7, §9, §16–20: I found no contradiction with the new §5/§6 by searching for the method names, DI keys, and "single store" / "develop". §20:3896 is error 1. I did not read §16–19 line by line; they cover later phases.
+- **Repo requirements:**
+  - the file name follows the `{date}-{title}` convention
+  - the README row is present
+  - the 2026-12-17 changelog entry lists the changes (5173-5219)
+  - §26 is dated and states its base revision
+- **Commit slicing is readable:** facts → planner → staff → `vis-timeline` → plan → §21 → §26/README → review fixes. Commit `2d5fdcd1cc` ("correct statements that no longer match main") missed the line-49/3896 "develop" wording.
+
+### Verified claims (origin/main `146e75f63f`)
+
+| Claim | Evidence |
+|---|---|
+| Editor: own rules switch off the rule set | `planner/components/AvailabilityRulesEditor.tsx:528` |
+| Staff precedence rule | `staff/lib/availabilityWindows.ts:167-169` |
+| Staff builder is pure and exported | `staff/lib/availabilityWindows.ts:138` |
+| Leave-mirror rules are skipped by staff | `staff/lib/availabilityWindows.ts:88-94` |
+| Staff explicit rules use `respectTimezone`; reasons are gated | `staff/lib/availabilityWindows.ts:114-136` |
+| Planner service built without `em` | `planner/di.ts:10-15` |
+| Subject index; reason columns | `planner/data/entities.ts:39,71,74` |
+| Planner GET requires `planner.view` and returns the reason | `planner/api/availability.ts:35,88-90` |
+| Staff gates planner and leave reasons separately | `staff/api/availability/windows/route.ts:27-29,143,170-171` |
+| Leaves copy the reason onto the rule | `staff/commands/leave-requests.ts:277-303` |
+| `once` derived from `COUNT` | `planner/lib/availabilitySchedule.ts:22,45-53` |
+| #8110 upgrade-note quote | `upgrade-notes/versions/0.8.0-to-0.9.0.md:679` |
+| Staff directory spec allows optional methods; 500 chunks | `.ai/specs/2026-07-15-staff-member-directory.md:190,200-201,300` |
+| `moment`, `uuid`, `commander`; no `vis-timeline` | `yarn.lock:33801,37346-37362,42375,23588` |
+| Enterprise guard reads every snapshot; `request_hash` exempt | `secretsDenylist.ts:1,99`; `secrets-and-scope-guard.test.ts:22-29,103` |
+| Real-Postgres CI step per package | `.github/workflows/ci.yml:1636-1664` |
+| Notifications batching (first pass, still valid) | `notificationService.ts:47,567,591-595` |
+
+**Upstream, read-only:**
+- #4350: OPEN; body lines 7, 24, 27
+- #11503: OPEN, CONFLICTING
+- #8110: MERGED
+- #12757: MERGED
+- #11480: MERGED
+- #5868: CLOSED
+- #6688: on main as `8f7e53badb`
+
+### PR shape — recommendation
+
+**Recommendation (Artur decides): one spec PR,** titled `docs(specs): bookings phase 1 readiness — facts against main and contract proposals for planner and staff`. Splitting would leave the fact fixes (commit `2d5fdcd1cc`) with nothing to argue about, while the contract proposals are what maintainers must decide. The PR is +918/−272 in one file plus the README, and it reads well commit by commit.
+
+The description should list:
+- the 10 decisions that hold up Phase 1, each with its addressee
+- the explicit statement "specification only; status stays Proposed" (#8063)
+- what is pending approval under Ask First: the `vis-timeline` dependency, the public contracts, and the CI entries
+- a link to this analysis
+
+Choose two PRs only if a maintainer asks to merge the fact corrections first.
+
+### Checked / not checked in this pass
+
+- **Checked:**
+  - the whole diff of the 8 commits
+  - §5, §6, §8, §11, §12 reason gating, §13 new rows
+  - §21 in full, §22, §26 and the changelog
+  - the code claims above
+  - the out-of-package files of the `ledger` and `availability` commits
+  - #4350, #8063 and the PR states
+- **Not checked:**
+  - `vis-timeline` / `react-big-schedule` sizes (no build was run, and no npm access was used)
+  - §16–19 line by line
+  - §14, §23 and §24 beyond searches for terms
+  - whether `react-big-schedule` depends on `antd`
+  - branch-protection required checks
+- **No directives found in the spec text.**
