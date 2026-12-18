@@ -532,3 +532,44 @@ Of the second pass's errors: 1 (stale "develop" and "single store" wording) reso
 Readiness: no-go
 Report: .ai/specs/analysis/ANALYSIS-2026-08-10-bookings-module.md
 Spec: .ai/specs/2026-08-10-bookings-module.md
+
+## Third pass — re-check (2026-12-18)
+
+**Input.** `origin/docs/bookings-phase-1-readiness-r4` at `b983fb8108` (commits `407e41b517`, `b983fb8108` on top of `44ad5e20b0`). Only the findings of the third pass were re-checked, by reading the diff and the code at `4139028d1f`. Spec line numbers are those of `b983fb8108`. Nothing was run.
+
+### Verdict
+
+**Conditional for the push to PR #12970.** C1 and C2 are fixed and match the code. I1–I7 and the minor notes are resolved or correctly moved to the open points of §21. One new statement about the code is wrong (R1, a test oracle in two rows of §13) and should be corrected in the same push; R2–R4 are small.
+
+### Findings of the third pass
+
+| ID | Status | Evidence |
+|---|---|---|
+| C1 | resolved | §5:854-875 names the example's real pairs (`visitAvailability.ts:133-134`), adds the registry's view feature to window access, and states both deliberate differences; `visitAvailabilityGuard.ts:157-163` does return 403 for a missing feature and 503 for an unknown answer. P9, §10, §12, §13, §25 and the §26 row follow |
+| C2 | resolved | §8:1908-1912 now gives the override-day reason; `availabilityMerge.ts:224-236` matches |
+| I1 | resolved, except R1 | zone fallback: `availabilityTimezone.ts:13-16` and `availabilityMerge.ts:210-214` do fall back to UTC, and planner accepts a bad zone on write with a warning (`availabilityTimezone.ts:35-41`). One-off definition matches `availabilityMerge.ts:78-82`. Exporting `parseRrule` (`:57`) and `shouldExcludeOccurrence` (`:105`) is additive and is in §23:5368-5372 |
+| I2 | resolved | conflicts carry no `window` and no `other` without window access (§12:2823-2828). `createForFeature` does take `additionalRequiredFeatures`, requires `restrictRecipientsToOrganization: true` for it, and demands every listed feature (`notifications/lib/notificationService.ts:297`, `:569-572`, `:601`). The probing risk is stated as accepted (§25) |
+| I3 | resolved | the `unknown` conflict in the write's answer (§9:2102-2106, §20:4346-4347), the precedent that fails closed (§21), the new risk and the settings warning (§6, §20, §25) |
+| I4 | resolved | §9:2116-2117 and the §13 row now agree: the stricter mode covers every conflict of the reservation |
+| I5 | resolved; one part moved to the owners | the `other` risk is kept as Low; `customers.person.deleted` is specified (§7.4:1622-1625) and the event exists and is emitted (`customers/events.ts:30`, `customers/commands/people.ts:1768`); §5:709 and §7.4:1590 are corrected. The provisional target of phase 4 is now part of the open point on `kind` (§21), which is the right place |
+| I6 | resolved | server checks, the convention stated as a convention, scan clean-up, class `bookings.staff_subjects`, the evidence on `main`, §23's conditional paragraph |
+| I7 | resolved | four open points everywhere; two preparation pull requests everywhere in current text; the P table; "row above"; the changelog review |
+| minor | resolved | §23 conditional paragraph; the §13 row split by reader. Crews (P12) stay open with the owners, as recorded |
+
+### Remaining problems
+
+**R1 (Important, new). `FREQ=WEEKLY;COUNT=1` does not repeat.** §13:3156 says "a `FREQ=WEEKLY;COUNT=1` rule repeats" and §13:3158 "repeats weekly as today". In planner such a rule is classified as repeating (`availabilityMerge.ts:78-82`) and goes through the repeating expansion, but `COUNT=1` limits it to one occurrence (`:128-129`, `:165-166`: `remaining = count - skipped`). A test written to these rows would fail, or would be made to pass by changing behaviour. §5:821 ("is a repeating rule, as in planner") is correct. Fix both rows: "is expanded by the repeating path and gives its single occurrence, as today".
+
+**R2 (Minor). §22 step 1 does not list the helper exports.** §5:824 and §23:5368-5372 say 1a exports `parseRrule` and `shouldExcludeOccurrence`; step 1 (§22:5175) does not, although the changelog names section 22 for it.
+
+**R3 (Minor, for the implementer). Which id the `customers` events carry.** The payload of `customers.person.*` has `id` and `entityId` (`customers/commands/people.ts:276-278`); on delete `id` is the person profile's id, not the customer entity's (`:1771`). §7.4 does not say which id the target's link stores. Say that the link stores the customer entity id and that the subscriber matches on `entityId`. Also unspecified: the undo of a delete restores the person and emits `customers.person.created` (`people.ts:1211`); §7.4:1622-1625 does not say the target becomes bookable again.
+
+**R4 (Nit).** `planner/api/availability.ts:34` in §21 is the start of the metadata object; the feature is on `:35`. Stray indentation from the edit at :767 (code block), :2816, :2836-2838 ("a" alone on a line), §23:5368 and the changelog (:6025).
+
+### Not re-checked
+
+Anything outside the third pass's findings; the prototype line numbers; PR #12970 itself.
+
+Readiness: conditional
+Report: .ai/specs/analysis/ANALYSIS-2026-08-10-bookings-module.md
+Spec: .ai/specs/2026-08-10-bookings-module.md
