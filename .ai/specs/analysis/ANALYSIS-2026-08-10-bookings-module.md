@@ -573,3 +573,41 @@ Anything outside the third pass's findings; the prototype line numbers; PR #1297
 Readiness: conditional
 Report: .ai/specs/analysis/ANALYSIS-2026-08-10-bookings-module.md
 Spec: .ai/specs/2026-08-10-bookings-module.md
+
+## Fourth pass — v4.7 (2026-12-21)
+
+**Input.** `origin/docs/bookings-phase-1-readiness-r4` at `e2058c2690` (one commit on top of `b9da7d573b`): the owners' decisions P14–P18. Only that diff was audited, by reading it, the whole spec at `e2058c2690` for leftover references, and the code at `4139028d1f` (the example, `planner` and `staff` are unchanged between the base and `e2058c2690`). Spec line numbers are those of `e2058c2690`. Nothing was run.
+
+### Verdict
+
+**Go for the push to PR #12970.** Every statement about the code that the diff adds or keeps is true; cutting `staff_teams` left no dangling reference in normative text; §5, §9, §12, §13, §20, §25, §26 and the changelog tell the same story for P14–P18. The findings below are Minor or Nit and can go in the same push or the next one.
+
+### Checked and true
+
+- **The visit example fails closed with 503.** `visitAvailabilityGuard.ts:157-163`: an `unknown` subject wins over an `unavailable` one and gives 503; a missing feature gives 403. The pairs `['staff.view', 'planner.view']` and `['resources.view', 'planner.view']` are at `visitAvailability.ts:133`. §5:870-874 and §9:2121-2126 cite them correctly, and "differs from the example in one way" (§5:863) is now right: the only remaining difference is whose write is checked.
+- **The twelve-hour bound (§8:1967-1971, :1996-2001).** A 24-hour piece anchored to midnight of zone Z has its middle at noon Z; read in the subject's zone S it stays on the meant date while −12 h ≤ S − Z < +12 h. "Twelve hours or more from that zone" is right up to one boundary (see N2). The `reject` effect stated in §8, §13:3194 and §25:5677-5679 follows from P6.
+- **`staff_teams` removal.** No normative mention is left: §3:149, §4:374, §5:640-645 and :704, §6 (plugins table, read table, card links, name refresh, the "add" choice), §7.3:1563, §13:3182 and :3214, §19:4126-4127, §20:4379-4383, §22:5287-5290, §23:5401 and §25:5551-5571 are all updated. Remaining mentions are history or deliberate: the 4.6/4.2/4 change lists of §21 (:4653, :4665, :4795-4797), the first addendum of §26 (:6046), older changelog entries (:6118, :6169), §6:1223-1227 (the maintainer's quote, with the note that no phase 1 plugin reads `staff:staff_team`), and §26:5893-5895 (what the 4.5 audit read). The kind stored as text (§7.3:1563) keeps P14's promise without a migration.
+- **P17 across sections.** The 503 `unavailability_unknown` is in §5, §6:1166-1170 and :1356-1358, §9, §12:2866-2868, §13 (conflict and occupancy rows), §14:3280, §20:4379-4383 and §25 (switch risk lowered to Low, new Medium risk of refusals while planner cannot be read). "Only the added time counts" is stated for it too (§9:2126-2127), so repairs pass. Switching the `unavailability` source off now consistently means "not checked at all" (§9:2129-2131, §20:4341-4343, §25:5612-5620).
+- **P16, P18, P15.** §7.4:1596 and §19:4159-4165 for the provisional target; §5:855-858 for window access; §8 and §25 for the bound. The P table and the "Applied in" columns match the sections that changed.
+- **Prototype references** of the new design point (§21:5178-5183): `index.html` lines 273, 636, 654, 667, 678, 688, 697-698, 727 and 767 do show the team row, chip, form state, tab and category.
+- R1 of the previous re-check is fixed (§13:3193).
+
+### Findings
+
+**M1 (Minor). Which error wins when a write meets both a known window and an unreadable one.** §9:2104-2127 and §12:2864-2868 give 409 `booking_conflict` for a known window and 503 `unavailability_unknown` for an unreadable one, but not which a write with both returns (two participants, one on leave, one whose provider is off). The example answers 503 (`visitAvailabilityGuard.ts:157`, `unknown` first). Fix: one sentence in §9 and a case in the §13 row.
+
+**M2 (Minor). §14 contradicts the 503.** §14:3277 introduces the list as paths that "degrade and carry on — instead of failing the request", while :3280 now says "under reject the write was refused". Fix: reword the line ("…; under `reject` the write is refused with 503 and the failure is reported under this code") or the introduction.
+
+**M3 (Minor, phase 2). `confirm` mode with unreadable windows.** §9:2104-2107 says a known window under `confirm` asks for confirmation; P17 and §9:2121-2131 cover `reject` and `advisory` only. Either state it (for example: on the list to confirm, as a product source's `unknown` is in §20:4377-4378) or leave it explicitly to phase 2.
+
+**N1 (Nit). Design point incomplete and counted differently.** §21:5178-5183 omits the screens' prose that still names teams (`index.html:623`, `:676`, `:711`). The changelog (:6100) says screens 2 and 9–12, the §26 addendum (:6076) and P12 (:5042) say 9–11.
+
+**N2 (Nit). The boundary of the bound.** A subject exactly twelve hours behind the writer's zone still gets the right day (the middle reads 00:00 of it). Precise wording: "twelve hours or more ahead of that zone, or more than twelve hours behind it" (§8:1971, :1997-1998, §25:5678).
+
+### Not checked
+
+Anything outside the v4.7 diff, beyond the reference sweep above; R2–R4 of the previous re-check (not in this diff); PR #12970 itself.
+
+Readiness: go
+Report: .ai/specs/analysis/ANALYSIS-2026-08-10-bookings-module.md
+Spec: .ai/specs/2026-08-10-bookings-module.md
