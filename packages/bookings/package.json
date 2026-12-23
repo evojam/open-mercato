@@ -80,9 +80,11 @@
     }
   },
   "dependencies": {
+    "@date-fns/tz": "^1.4.1",
     "@mikro-orm/core": "^7.1.14",
     "@mikro-orm/decorators": "^7.1.14",
-    "@open-mercato/queue": "workspace:*"
+    "@open-mercato/queue": "workspace:*",
+    "date-fns": "4.4.0"
   },
   "peerDependencies": {
     "@mikro-orm/postgresql": "^7.0.14",
