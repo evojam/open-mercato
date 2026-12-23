@@ -54,7 +54,7 @@ function dayKeyForRule(instant: Date, timezone?: string): string {
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`
 }
 
-function parseRrule(rule: string): ParsedRule | null {
+export function parseRrule(rule: string): ParsedRule | null {
   const dtStartMatch = rule.match(/DTSTART[:=](\d{8}T\d{6}Z?)/)
   const durationMatch = rule.match(/DURATION:PT(?:(\d+)H)?(?:(\d+)M)?/)
   const freqMatch = rule.match(/FREQ=([A-Z]+)/)
@@ -102,7 +102,7 @@ function buildExdateSets(exdates?: string[]) {
   return { dateOnly, dateTime }
 }
 
-function shouldExcludeOccurrence(startAt: Date, exdates?: string[], timezone?: string): boolean {
+export function shouldExcludeOccurrence(startAt: Date, exdates?: string[], timezone?: string): boolean {
   const { dateOnly, dateTime } = buildExdateSets(exdates)
   if (dateTime.has(startAt.getTime())) return true
   const dayKey = dayKeyForRule(startAt, timezone)
