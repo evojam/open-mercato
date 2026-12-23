@@ -1,0 +1,8 @@
+{
+  "bookings.optionalRequires.customers": "Vinculación de un destino con una persona o una empresa, y reservas en la ficha del cliente",
+  "bookings.optionalRequires.notifications": "Avisos de conflictos y de reservas que aún no tienen fecha",
+  "bookings.optionalRequires.scheduler": "La revisión horaria de avisos de cobertura y la limpieza diaria de claves de doble envío caducadas",
+  "bookings.optionalRequires.staff": "Miembros del equipo como recursos reservables, y sus ausencias como no disponibilidad",
+  "bookings.privacy.classes.customerBookings": "Reservas hechas para un cliente",
+  "bookings.privacy.classes.staffSubjects": "Miembros del equipo reservados como recursos"
+}

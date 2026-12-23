@@ -17,6 +17,9 @@
   "availability": {
     "reason": "Scheduling and availability business module backed strictly by local PostgreSQL/MikroORM with no outbound network calls."
   },
+  "bookings": {
+    "reason": "Occupancy planning business module backed strictly by local PostgreSQL/MikroORM; phase 1 reads other modules in-process and makes no outbound network calls."
+  },
   "cache": {
     "reason": "Cache service facade and scoping layer that delegates all backend I/O to the configured local or remote cache-provider package."
   },

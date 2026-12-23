@@ -35,6 +35,7 @@
     "@open-mercato/ai-assistant": "workspace:*",
     "@open-mercato/assisted-selling": "workspace:*",
     "@open-mercato/availability": "workspace:*",
+    "@open-mercato/bookings": "workspace:*",
     "@open-mercato/cache": "workspace:*",
     "@open-mercato/calendar-sync": "workspace:*",
     "@open-mercato/carrier-inpost": "workspace:*",

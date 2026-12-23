@@ -95,6 +95,7 @@ jobs:
           './packages/ai-assistant'
           './packages/assisted-selling'
           './packages/availability'
+          './packages/bookings'
           './packages/cache'
           './packages/calendar-sync'
           './packages/cart'

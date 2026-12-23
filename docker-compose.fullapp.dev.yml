@@ -160,6 +160,7 @@ services:
       - pkg_checkout_dist:/app/packages/checkout/dist
       - pkg_assisted_selling_dist:/app/packages/assisted-selling/dist
       - pkg_availability_dist:/app/packages/availability/dist
+      - pkg_bookings_dist:/app/packages/bookings/dist
       - pkg_cart_dist:/app/packages/cart/dist
       - pkg_customer_groups_dist:/app/packages/customer-groups/dist
       - pkg_ecommerce_dist:/app/packages/ecommerce/dist
@@ -332,6 +333,7 @@ services:
       - pkg_checkout_dist:/app/packages/checkout/dist
       - pkg_assisted_selling_dist:/app/packages/assisted-selling/dist
       - pkg_availability_dist:/app/packages/availability/dist
+      - pkg_bookings_dist:/app/packages/bookings/dist
       - pkg_cart_dist:/app/packages/cart/dist
       - pkg_customer_groups_dist:/app/packages/customer-groups/dist
       - pkg_ecommerce_dist:/app/packages/ecommerce/dist
@@ -729,6 +731,8 @@ volumes:
     name: mercato-pkg-assisted-selling-dist-${DEPLOY_ENV:-local}
   pkg_availability_dist:
     name: mercato-pkg-availability-dist-${DEPLOY_ENV:-local}
+  pkg_bookings_dist:
+    name: mercato-pkg-bookings-dist-${DEPLOY_ENV:-local}
   pkg_cart_dist:
     name: mercato-pkg-cart-dist-${DEPLOY_ENV:-local}
   pkg_customer_groups_dist:

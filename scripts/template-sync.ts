@@ -535,6 +535,19 @@ export const TEMPLATE_COMMENTED_MODULES: Record<string, { source: string; templa
   // yarn add @open-mercato/availability, then uncomment the registration.
   // { id: 'availability', from: '@open-mercato/availability' },`,
   },
+  bookings: {
+    source: `  // Bookings (.ai/specs/2026-08-10-bookings-module.md): reservations of people and things
+  // for targets, with conflicts and coverage warnings. Requires planner and resources.
+  { id: 'bookings', from: '@open-mercato/bookings' },`,
+    template: `  // Bookings (.ai/specs/2026-08-10-bookings-module.md): reservations of people and things
+  // for targets, with conflicts and coverage warnings. Requires planner and resources.
+  // Not installed by the scaffold and stays commented out in the template, as every
+  // optional business package does: a module enabled here ships a generated fact sheet
+  // that the standalone AI harness must cover with an evaluation case
+  // (packages/create-app/src/lib/module-facts-build.test.ts). To enable it in an app, first run
+  // yarn add @open-mercato/bookings, then uncomment the registration.
+  // { id: 'bookings', from: '@open-mercato/bookings' },`,
+  },
   ecommerce: {
     source: `  // Ecommerce store module (SPEC-029): store, hostname and channel binding,
   // buyer-context resolution and the public storefront read API.

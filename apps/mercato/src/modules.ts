@@ -131,6 +131,9 @@ export const enabledModules: ModuleEntry[] = [
   { id: 'planner', from: '@open-mercato/core' },
   { id: 'resources', from: '@open-mercato/core' },
   { id: 'staff', from: '@open-mercato/core' },
+  // Bookings (.ai/specs/2026-08-10-bookings-module.md): reservations of people and things
+  // for targets, with conflicts and coverage warnings. Requires planner and resources.
+  { id: 'bookings', from: '@open-mercato/bookings' },
   { id: 'events', from: '@open-mercato/events' },
   { id: 'notifications', from: '@open-mercato/core' },
   { id: 'progress', from: '@open-mercato/core' },

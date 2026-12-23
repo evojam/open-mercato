@@ -92,6 +92,7 @@ COPY apps/storefront/package.json ./apps/storefront/
 COPY packages/ai-assistant/package.json ./packages/ai-assistant/
 COPY packages/assisted-selling/package.json ./packages/assisted-selling/
 COPY packages/availability/package.json ./packages/availability/
+COPY packages/bookings/package.json ./packages/bookings/
 COPY packages/cache/package.json ./packages/cache/
 COPY packages/cache-provider-ignite/package.json ./packages/cache-provider-ignite/
 COPY packages/cache-provider-infinispan/package.json ./packages/cache-provider-infinispan/
@@ -321,6 +322,7 @@ COPY apps/storefront/package.json ./apps/storefront/
 COPY packages/ai-assistant/package.json ./packages/ai-assistant/
 COPY packages/assisted-selling/package.json ./packages/assisted-selling/
 COPY packages/availability/package.json ./packages/availability/
+COPY packages/bookings/package.json ./packages/bookings/
 COPY packages/cache/package.json ./packages/cache/
 COPY packages/cache-provider-ignite/package.json ./packages/cache-provider-ignite/
 COPY packages/cache-provider-infinispan/package.json ./packages/cache-provider-infinispan/
@@ -544,6 +546,7 @@ COPY --from=dev-build /app/packages/content/dist /opt/prebuilt/dist/content
 COPY --from=dev-build /app/packages/checkout/dist /opt/prebuilt/dist/checkout
 COPY --from=dev-build /app/packages/assisted-selling/dist /opt/prebuilt/dist/assisted-selling
 COPY --from=dev-build /app/packages/availability/dist /opt/prebuilt/dist/availability
+COPY --from=dev-build /app/packages/bookings/dist /opt/prebuilt/dist/bookings
 COPY --from=dev-build /app/packages/cart/dist /opt/prebuilt/dist/cart
 COPY --from=dev-build /app/packages/customer-groups/dist /opt/prebuilt/dist/customer-groups
 COPY --from=dev-build /app/packages/ecommerce/dist /opt/prebuilt/dist/ecommerce

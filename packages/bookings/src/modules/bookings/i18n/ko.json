@@ -1,0 +1,8 @@
+{
+  "bookings.optionalRequires.customers": "예약 대상을 개인 또는 회사와 연결하고 고객 카드에 예약을 표시",
+  "bookings.optionalRequires.notifications": "충돌 및 아직 일정이 없는 예약에 대한 알림",
+  "bookings.optionalRequires.scheduler": "배정 누락 경고를 위한 매시간 검사와 만료된 중복 제출 키의 일일 정리",
+  "bookings.optionalRequires.staff": "예약 가능한 대상으로서의 팀원과 비가용 시간으로 반영되는 휴가",
+  "bookings.privacy.classes.customerBookings": "고객을 위한 예약",
+  "bookings.privacy.classes.staffSubjects": "예약 대상으로 등록된 팀원"
+}

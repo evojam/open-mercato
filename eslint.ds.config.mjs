@@ -67,7 +67,7 @@ export default [
   {
     files: [
       'packages/core/src/modules/**/backend/**/*.{ts,tsx}',
-      'packages/{assisted-selling,availability,cart,customer-groups,ecommerce,ledger,promotions}/src/modules/**/backend/**/*.{ts,tsx}',
+      'packages/{assisted-selling,availability,bookings,cart,customer-groups,ecommerce,ledger,promotions}/src/modules/**/backend/**/*.{ts,tsx}',
       'packages/enterprise/src/modules/**/backend/**/*.{ts,tsx}',
       'packages/ui/src/backend/**/*.{ts,tsx}',
     ],
@@ -154,6 +154,22 @@ export default [
   // },
   {
     files: ['packages/customer-groups/src/modules/customer_groups/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.generated.*'],
+    linterOptions,
+    languageOptions,
+    plugins,
+    rules: {
+      'om-ds/require-empty-state': 'error',
+      'om-ds/require-page-wrapper': 'error',
+      'om-ds/no-raw-table': 'error',
+      'om-ds/require-loading-state': 'error',
+      'om-ds/require-status-badge': 'error',
+      'om-ds/no-hardcoded-status-colors': 'error',
+      'om-ds/no-legacy-alert-variant': 'error',
+    },
+  },
+  {
+    files: ['packages/bookings/src/modules/bookings/**/*.{ts,tsx}'],
     ignores: ['**/__tests__/**', '**/*.generated.*'],
     linterOptions,
     languageOptions,

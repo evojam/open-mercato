@@ -152,6 +152,13 @@ const RECORD_LOCKS_DECISIONS: Record<string, RecordLockDecision> = {
 
   // --- availability ---
   'availability:AvailabilityPolicy': { status: 'enabled', resourceKind: 'availability.policy', reason: 'enabled — standard makeCrudRoute entity (floor + record_locks); CrudForm edit page auto-derives the lock header from initialValues.updatedAt; no dedicated presence mount.' },
+
+  // --- bookings ---
+  'bookings:Booking': { status: 'enabled', resourceKind: 'bookings.booking', reason: 'enabled — record_locks enrols every resourceKind by default; the entity ships with its updated_at column in the module skeleton and its guarded command routes (place/move/resize/status/form save) arrive with the reservations step of .ai/specs/2026-08-10-bookings-module.md, each enforcing the updated_at floor per booking.' },
+  'bookings:BookingTarget': { status: 'enabled', resourceKind: 'bookings.target', reason: 'enabled — record_locks enrols every resourceKind by default; the entity ships with its updated_at column in the module skeleton and its makeCrudRoute route (floor + record_locks) arrives with the targets step of the bookings spec.' },
+  'bookings:BookingSubject': { status: 'enabled', resourceKind: 'bookings.subject', reason: 'enabled — record_locks enrols every resourceKind by default; the entity ships with its updated_at column in the module skeleton and its guarded routes arrive with the subjects step of the bookings spec.' },
+  'bookings:BookingSubjectCategory': { status: 'enabled', resourceKind: 'bookings.subject_category', reason: 'enabled — record_locks enrols every resourceKind by default; the entity ships with its updated_at column in the module skeleton and its makeCrudRoute route (floor + record_locks) arrives with the categories step of the bookings spec.' },
+  'bookings:BookingSettings': { status: 'enabled', resourceKind: 'bookings.settings', reason: 'enabled — record_locks enrols every resourceKind by default; the one-row-per-organization settings entity ships with its updated_at column in the module skeleton and its guarded save command arrives with the settings step of the bookings spec. No deleted_at column and no makeCrudRoute entity (case c of the reader-resolution guard).' },
 }
 
 /**

@@ -1531,6 +1531,10 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.audit-gate.outcome != 'failure' && env.IN_SCOPE == 'true' && (env.SCOPE_PACKAGES == ',,' || contains(env.SCOPE_PACKAGES, ',all,') || contains(env.SCOPE_PACKAGES, ',@open-mercato/availability,')) }}
         run: yarn workspace @open-mercato/availability test:pg-integration
 
+      - name: Run bookings module suites against real Postgres
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.audit-gate.outcome != 'failure' && env.IN_SCOPE == 'true' && (env.SCOPE_PACKAGES == ',,' || contains(env.SCOPE_PACKAGES, ',all,') || contains(env.SCOPE_PACKAGES, ',@open-mercato/bookings,')) }}
+        run: yarn workspace @open-mercato/bookings test:pg-integration
+
       - name: Run cart module suites against real Postgres
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.audit-gate.outcome != 'failure' && env.IN_SCOPE == 'true' && (env.SCOPE_PACKAGES == ',,' || contains(env.SCOPE_PACKAGES, ',all,') || contains(env.SCOPE_PACKAGES, ',@open-mercato/cart,')) }}
         run: yarn workspace @open-mercato/cart test:pg-integration

@@ -26,7 +26,7 @@ export const KERNEL_EXCLUDED_CORE_DIRECTORIES: Readonly<Record<string, string>> 
 }
 
 export const SEPARATE_BUSINESS_PACKAGES = [
-  'assisted-selling', 'availability', 'business-rules', 'cart', 'catalog', 'communication-channels',
+  'assisted-selling', 'availability', 'bookings', 'business-rules', 'cart', 'catalog', 'communication-channels',
   'currencies', 'customer-accounts', 'customer-groups', 'customers', 'dashboards',
   'devices', 'ecommerce', 'eudr', 'inbox-ops', 'ledger', 'phone-calls', 'planner', 'portal',
   'promotions', 'push-notifications', 'resources', 'sales', 'shipping-carriers',

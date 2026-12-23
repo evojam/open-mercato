@@ -37,7 +37,7 @@
       "sync_shopify"
     ],
     "portal": ["portal", "customer_accounts"],
-    "workflows": ["workflows", "business_rules", "forms", "resources", "staff", "availability"],
+    "workflows": ["workflows", "business_rules", "forms", "resources", "staff", "availability", "bookings"],
     "ai": ["ai_assistant", "agent_orchestrator"],
     "enterprise": ["sso", "security", "record_locks", "system_status_overlays", "backups", "maintenance", "tenant_boundaries", "database_usage", "data_exit", "encryption_keys", "branding_profiles", "privacy", "apm"]
   },
@@ -98,6 +98,7 @@
         "@open-mercato/webhooks",
         "@open-mercato/queue",
         "@open-mercato/availability",
+        "@open-mercato/bookings",
         "@open-mercato/cart",
         "@open-mercato/customer-groups",
         "@open-mercato/ecommerce",

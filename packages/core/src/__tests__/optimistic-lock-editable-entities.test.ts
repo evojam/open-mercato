@@ -93,6 +93,7 @@ const moduleEntities: Record<string, string[]> = {
   messages: ['Message'],
   notifications: ['NotificationTypeOverride', 'NotificationPreference'],
   availability: ['AvailabilityPolicy'],
+  bookings: ['Booking', 'BookingTarget', 'BookingSubject', 'BookingSubjectCategory', 'BookingSettings'],
   customer_groups: ['CustomerGroup', 'CustomerGroupTerms', 'CustomerCreditAccount'],
 }
 

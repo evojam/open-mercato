@@ -76,6 +76,7 @@ test('Discord opt-in instructions include installation before registration', () 
 const OPT_IN_MOVED_CORE_PACKAGES: Record<string, string> = {
   customer_groups: '@open-mercato/customer-groups',
   availability: '@open-mercato/availability',
+  bookings: '@open-mercato/bookings',
   ecommerce: '@open-mercato/ecommerce',
   promotions: '@open-mercato/promotions',
   cart: '@open-mercato/cart',

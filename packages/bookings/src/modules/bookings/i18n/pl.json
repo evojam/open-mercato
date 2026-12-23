@@ -1,0 +1,8 @@
+{
+  "bookings.optionalRequires.customers": "Powiązanie celu rezerwacji z osobą lub firmą oraz rezerwacje na karcie klienta",
+  "bookings.optionalRequires.notifications": "Powiadomienia o konfliktach i o rezerwacjach, które wciąż nie mają terminu",
+  "bookings.optionalRequires.scheduler": "Cogodzinne sprawdzanie ostrzeżeń o braku pokrycia i codzienne usuwanie wygasłych kluczy podwójnego wysłania",
+  "bookings.optionalRequires.staff": "Członkowie zespołu jako zasoby do rezerwacji, a ich urlopy jako niedostępność",
+  "bookings.privacy.classes.customerBookings": "Rezerwacje dla klienta",
+  "bookings.privacy.classes.staffSubjects": "Członkowie zespołu rezerwowani jako zasoby"
+}

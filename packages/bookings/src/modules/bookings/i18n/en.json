@@ -1,0 +1,8 @@
+{
+  "bookings.optionalRequires.customers": "Linking a target to a person or a company, and bookings on the customer card",
+  "bookings.optionalRequires.notifications": "Alerts about conflicts and about bookings that still have no dates",
+  "bookings.optionalRequires.scheduler": "The hourly scan for coverage warnings and the daily clean-up of expired double-submit keys",
+  "bookings.optionalRequires.staff": "Team members as bookable subjects, and their leave as unavailability",
+  "bookings.privacy.classes.customerBookings": "Bookings made for a customer",
+  "bookings.privacy.classes.staffSubjects": "Team members booked as subjects"
+}

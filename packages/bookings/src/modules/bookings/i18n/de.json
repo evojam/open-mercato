@@ -1,0 +1,8 @@
+{
+  "bookings.optionalRequires.customers": "Verknüpfung eines Ziels mit einer Person oder Firma sowie Buchungen auf der Kundenkarte",
+  "bookings.optionalRequires.notifications": "Hinweise auf Konflikte und auf Buchungen, die noch keinen Termin haben",
+  "bookings.optionalRequires.scheduler": "Die stündliche Prüfung auf Abdeckungswarnungen und die tägliche Bereinigung abgelaufener Doppelsendeschlüssel",
+  "bookings.optionalRequires.staff": "Teammitglieder als buchbare Ressourcen und ihr Urlaub als Nichtverfügbarkeit",
+  "bookings.privacy.classes.customerBookings": "Buchungen für einen Kunden",
+  "bookings.privacy.classes.staffSubjects": "Als Ressourcen gebuchte Teammitglieder"
+}

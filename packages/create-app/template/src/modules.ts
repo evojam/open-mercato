@@ -189,6 +189,14 @@ export const enabledModules: ModuleEntry[] = [
   { id: 'planner', from: '@open-mercato/core' },
   { id: 'resources', from: '@open-mercato/core' },
   { id: 'staff', from: '@open-mercato/core' },
+  // Bookings (.ai/specs/2026-08-10-bookings-module.md): reservations of people and things
+  // for targets, with conflicts and coverage warnings. Requires planner and resources.
+  // Not installed by the scaffold and stays commented out in the template, as every
+  // optional business package does: a module enabled here ships a generated fact sheet
+  // that the standalone AI harness must cover with an evaluation case
+  // (packages/create-app/src/lib/module-facts-build.test.ts). To enable it in an app, first run
+  // yarn add @open-mercato/bookings, then uncomment the registration.
+  // { id: 'bookings', from: '@open-mercato/bookings' },
   { id: 'events', from: '@open-mercato/events' },
   { id: 'notifications', from: '@open-mercato/core' },
   { id: 'progress', from: '@open-mercato/core' },
