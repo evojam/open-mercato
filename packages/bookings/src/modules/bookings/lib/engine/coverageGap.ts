@@ -18,7 +18,9 @@ export function computeCoverageGap(input: {
 }): CoverageGap {
   if (input.today > input.expectedStart) return { state: 'overdue', withinThreshold: true }
   const daysLeft = countWorkingDays(input.calendar, { from: input.today, to: input.expectedStart })
-  return { state: 'days_left', daysLeft, withinThreshold: daysLeft <= input.thresholdDays }
+  const withinThreshold =
+    input.thresholdDays === 0 ? input.today === input.expectedStart : daysLeft <= input.thresholdDays
+  return { state: 'days_left', daysLeft, withinThreshold }
 }
 
 export function workingDaysLate(input: {

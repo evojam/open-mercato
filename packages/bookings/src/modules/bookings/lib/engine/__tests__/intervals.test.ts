@@ -23,6 +23,26 @@ describe('interval bounds', () => {
     ).toBe(false)
   })
 
+  it('does not conflict instants that only touch, whichever is given first', () => {
+    const earlier = instants('2027-01-11T07:00:00.000Z', '2027-01-11T08:00:00.000Z')
+    const later = instants('2027-01-11T08:00:00.000Z', '2027-01-11T09:00:00.000Z')
+    const oneMillisecondIn = instants('2027-01-11T07:59:59.999Z', '2027-01-11T09:00:00.000Z')
+
+    expect(instantRangesOverlap(earlier, later)).toBe(false)
+    expect(instantRangesOverlap(later, earlier)).toBe(false)
+    expect(instantRangesOverlap(earlier, oneMillisecondIn)).toBe(true)
+    expect(instantRangesOverlap(oneMillisecondIn, earlier)).toBe(true)
+  })
+
+  it('gives no shared days for date ranges that only touch, whichever is given first', () => {
+    const earlier = days('2027-01-11', '2027-01-14')
+    const later = days('2027-01-14', '2027-01-16')
+
+    expect(intersectDateRanges(earlier, later)).toBeNull()
+    expect(intersectDateRanges(later, earlier)).toBeNull()
+    expect(intersectDateRanges(earlier, days('2027-01-13', '2027-01-16'))).toEqual(days('2027-01-13', '2027-01-14'))
+  })
+
   it('conflicts intervals that share one day, whichever is given first', () => {
     const first = days('2027-01-11', '2027-01-14')
     const second = days('2027-01-13', '2027-01-16')

@@ -343,6 +343,11 @@
           "definition": "check (\"duration_value\" > 0)"
         },
         {
+          "name": "bookings_bookings_reported_warning_chk",
+          "expression": "(\"last_reported_days_left\" is null and (\"last_reported_warning\" is null or \"last_reported_warning\" = 'overdue')) or (\"last_reported_days_left\" is not null and \"last_reported_warning\" is not distinct from 'days_left')",
+          "definition": "check ((\"last_reported_days_left\" is null and (\"last_reported_warning\" is null or \"last_reported_warning\" = 'overdue')) or (\"last_reported_days_left\" is not null and \"last_reported_warning\" is not distinct from 'days_left'))"
+        },
+        {
           "name": "bookings_bookings_window_order_chk",
           "expression": "\"ends_at\" > \"starts_at\"",
           "definition": "check (\"ends_at\" > \"starts_at\")"
@@ -831,7 +836,13 @@
           "unique": true
         }
       ],
-      "checks": [],
+      "checks": [
+        {
+          "name": "bookings_idempotency_keys_scope_chk",
+          "expression": "\"scope\" like 'user:_%' or \"scope\" like 'page:_%'",
+          "definition": "check (\"scope\" like 'user:_%' or \"scope\" like 'page:_%')"
+        }
+      ],
       "triggers": [],
       "foreignKeys": {},
       "comment": null

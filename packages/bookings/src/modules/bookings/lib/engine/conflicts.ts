@@ -1,6 +1,7 @@
 import type { DateRange, InstantRange } from '../time/types'
 import type { ConflictMode } from './conflictPolicy'
 import { intersectDateRanges } from './intervals'
+import { compareText } from './order'
 
 export type ConflictKind = 'overlap' | 'unavailability'
 
@@ -84,8 +85,8 @@ function conflictRank(conflict: Conflict): number {
 function compareConflicts(first: Conflict, second: Conflict): number {
   return (
     conflictRank(first) - conflictRank(second) ||
-    first.subjectId.localeCompare(second.subjectId) ||
-    first.window.from.localeCompare(second.window.from)
+    compareText(first.subjectId, second.subjectId) ||
+    compareText(first.window.from, second.window.from)
   )
 }
 
@@ -128,7 +129,7 @@ function detectUnavailability(input: DetectConflictsInput, subjectIds: ReadonlyS
       ...(window.source ? { source: window.source } : {}),
     })
   }
-  for (const subjectId of input.booking.subjectIds) {
+  for (const subjectId of subjectIds) {
     if (!unreadable.has(subjectId)) continue
     conflicts.push({
       kind: 'unavailability',

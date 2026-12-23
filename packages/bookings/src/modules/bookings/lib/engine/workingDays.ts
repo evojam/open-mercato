@@ -1,5 +1,6 @@
 import type { BareDate, DateRange, IsoWeekday } from '../time/types'
-import { addDaysToDate, isoWeekdayOf } from '../time/zoneAdapter'
+import { addDaysToDate, daysBetween, isBareDate, isoWeekdayOf } from '../time/zoneAdapter'
+import { compareText } from './order'
 
 export const MAX_WORKING_DAY_DURATION = 365
 export const WORKING_DAY_DURATION_STEP = 0.5
@@ -7,9 +8,12 @@ export const WORKING_DAY_DURATION_STEP = 0.5
 const ISO_WEEKDAY_COUNT = 7
 const MAX_FREE_DAY_RUN = 3660
 
+const ISO_WEEKDAYS: ReadonlyArray<IsoWeekday> = [1, 2, 3, 4, 5, 6, 7]
+
 export type WorkingCalendar = {
   freeWeekdays: ReadonlySet<IsoWeekday>
   holidays: ReadonlySet<BareDate>
+  holidaysOnWorkingWeekdays: ReadonlyArray<BareDate>
 }
 
 export type WorkingCalendarInput = {
@@ -27,14 +31,23 @@ export type WorkingDayWindow = {
 }
 
 export function buildWorkingCalendar(input: WorkingCalendarInput): WorkingCalendar {
+  const freeWeekdays = new Set(input.freeWeekdays)
+  const holidays = new Set(input.holidays)
   return {
-    freeWeekdays: new Set(input.freeWeekdays),
-    holidays: new Set(input.holidays),
+    freeWeekdays,
+    holidays,
+    holidaysOnWorkingWeekdays: [...holidays]
+      .filter((holiday) => isBareDate(holiday) && !freeWeekdays.has(isoWeekdayOf(holiday)))
+      .sort(compareText),
   }
 }
 
+function workingWeekdays(calendar: WorkingCalendar): IsoWeekday[] {
+  return ISO_WEEKDAYS.filter((weekday) => !calendar.freeWeekdays.has(weekday))
+}
+
 export function hasWorkingWeekday(calendar: WorkingCalendar): boolean {
-  return calendar.freeWeekdays.size < ISO_WEEKDAY_COUNT
+  return workingWeekdays(calendar).length > 0
 }
 
 export function isWorkingDay(calendar: WorkingCalendar, date: BareDate): boolean {
@@ -86,10 +99,28 @@ export function resolveWorkingDayWindow(input: {
   }
 }
 
-export function countWorkingDays(calendar: WorkingCalendar, range: DateRange): number {
-  let count = 0
-  for (let date = range.from; date < range.to; date = addDaysToDate(date, 1)) {
-    if (isWorkingDay(calendar, date)) count += 1
+function countDatesBefore(sortedDates: ReadonlyArray<BareDate>, bound: BareDate): number {
+  let low = 0
+  let high = sortedDates.length
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2)
+    if (sortedDates[middle] < bound) low = middle + 1
+    else high = middle
   }
-  return count
+  return low
+}
+
+export function countWorkingDays(calendar: WorkingCalendar, range: DateRange): number {
+  if (range.from >= range.to) return 0
+  const working = workingWeekdays(calendar)
+  const totalDays = daysBetween(range.from, range.to)
+  const remainderDays = totalDays % ISO_WEEKDAY_COUNT
+  const firstWeekday = isoWeekdayOf(range.from)
+  const workingInRemainder = working.filter(
+    (weekday) => (weekday - firstWeekday + ISO_WEEKDAY_COUNT) % ISO_WEEKDAY_COUNT < remainderDays,
+  ).length
+  const holidaysInRange =
+    countDatesBefore(calendar.holidaysOnWorkingWeekdays, range.to) -
+    countDatesBefore(calendar.holidaysOnWorkingWeekdays, range.from)
+  return ((totalDays - remainderDays) / ISO_WEEKDAY_COUNT) * working.length + workingInRemainder - holidaysInRange
 }

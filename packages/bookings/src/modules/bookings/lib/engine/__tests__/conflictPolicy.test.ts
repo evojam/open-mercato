@@ -1,4 +1,10 @@
-import { CONFLICT_MODES, isConflictMode, resolveConflictMode, stricterMode } from '../conflictPolicy'
+import {
+  CONFLICT_MODES,
+  isConflictMode,
+  resolveConflictMode,
+  stricterMode,
+  type ConflictMode,
+} from '../conflictPolicy'
 
 describe('conflict policy', () => {
   it('knows advisory and reject, and no confirm mode', () => {
@@ -59,5 +65,28 @@ describe('conflict policy', () => {
 
   it('falls back to the default for a reservation without participants', () => {
     expect(resolveConflictMode({ defaultMode: 'reject', categoryModes: {}, participantCategoryIds: [] })).toBe('reject')
+  })
+
+  it('reads a category id that names an inherited object key as a category without an exception', () => {
+    const inheritedKeys = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']
+
+    expect(
+      resolveConflictMode({ defaultMode: 'advisory', categoryModes: {}, participantCategoryIds: inheritedKeys }),
+    ).toBe('advisory')
+    expect(
+      resolveConflictMode({
+        defaultMode: 'advisory',
+        categoryModes: { constructor: 'reject' },
+        participantCategoryIds: ['constructor'],
+      }),
+    ).toBe('reject')
+  })
+
+  it('falls back to the default for a stored mode that is not a mode', () => {
+    const categoryModes = { vehicles: 'confirm' } as unknown as Record<string, ConflictMode>
+
+    expect(resolveConflictMode({ defaultMode: 'advisory', categoryModes, participantCategoryIds: ['vehicles'] })).toBe(
+      'advisory',
+    )
   })
 })

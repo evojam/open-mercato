@@ -8,6 +8,10 @@ Ships the `bookings` module: reservations of subjects for targets, conflicts and
 - Keep `lib/engine/**` pure: no database, no framework, no `Date.now()`, no time-zone library. It runs on the server and in the browser. Zones are resolved at the edge and reach the engine as bare dates and instants.
 - Import `date-fns` and `@date-fns/tz` only in `lib/time/zoneAdapter.ts`; `lib/__tests__/import-boundary.test.ts` fails any other import.
 - Declare every constraint and index on the entity in `data/entities.ts`, never by hand in a migration, so the schema snapshot stays in sync.
+- Give a new migration a `down()`; it is the one part of a migration written by hand.
+- Store a time zone as `canonicalTimeZoneName(input)` returns it and refuse the input when it returns `null`; `isTimeZoneName` is true only for a spelling already fit to store.
+- Build the `scope` of an idempotency key with `userIdempotencyScope` or `pageIdempotencyScope` from `lib/idempotencyScope.ts`; the organization is the row's own column, the scope names who writes.
+- Take the status and conflict-mode types from `lib/engine/status.ts` and `lib/engine/conflictPolicy.ts`; the entities re-export them.
 - Classify every new table in `privacy.ts` (a data class or `exemptTables`) and in `data-exit.ts` (`gdprReturn.entities` or `exclude`).
 - Declare every referenced module in `requires` or `optionalRequires` of `index.ts`, with a `bookings.optionalRequires.<id>` label and a module guard at the reference.
 - Read `staff`, `resources`, `planner` and `customers` data by entity string id through the query engine; keep foreign records as ids.

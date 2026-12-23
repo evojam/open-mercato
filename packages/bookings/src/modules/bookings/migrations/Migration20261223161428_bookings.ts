@@ -1,8 +1,8 @@
 import { Migration } from '@mikro-orm/migrations';
 
-export class Migration20261223142717_bookings extends Migration {
+export class Migration20261223161428_bookings extends Migration {
 
-  override name = 'Migration20261223142717';
+  override name = 'Migration20261223161428';
 
   override up(): void | Promise<void> {
     this.addSql(`create table "bookings_holidays" ("id" uuid not null default gen_random_uuid(), "tenant_id" uuid not null, "organization_id" uuid not null, "holiday_date" date not null, "label" text not null, "created_at" timestamptz not null, primary key ("id"));`);
@@ -11,6 +11,7 @@ export class Migration20261223142717_bookings extends Migration {
     this.addSql(`create table "bookings_idempotency_keys" ("id" uuid not null default gen_random_uuid(), "tenant_id" uuid not null, "organization_id" uuid not null, "scope" text not null, "idempotency_key" text not null, "request_hash" text not null, "booking_id" uuid not null, "created_at" timestamptz not null, primary key ("id"));`);
     this.addSql(`create index "bookings_idempotency_keys_created_idx" on "bookings_idempotency_keys" ("tenant_id", "organization_id", "created_at");`);
     this.addSql(`alter table "bookings_idempotency_keys" add constraint "bookings_idempotency_keys_scope_key_unique" unique ("tenant_id", "organization_id", "scope", "idempotency_key");`);
+    this.addSql(`alter table "bookings_idempotency_keys" add constraint "bookings_idempotency_keys_scope_chk" check ("scope" like 'user:_%' or "scope" like 'page:_%');`);
 
     this.addSql(`create table "bookings_provider_settings" ("id" uuid not null default gen_random_uuid(), "tenant_id" uuid not null, "organization_id" uuid not null, "provider_key" text not null, "in_use" boolean not null default true, "created_at" timestamptz not null, primary key ("id"));`);
     this.addSql(`alter table "bookings_provider_settings" add constraint "bookings_provider_settings_scope_provider_unique" unique ("tenant_id", "organization_id", "provider_key");`);
@@ -44,6 +45,7 @@ export class Migration20261223142717_bookings extends Migration {
     this.addSql(`create index "bookings_bookings_target_idx" on "bookings_bookings" ("target_id") where deleted_at is null;`);
     this.addSql(`create index "bookings_bookings_unplaced_idx" on "bookings_bookings" ("tenant_id", "organization_id", "expected_start_at") where status in ('planned', 'active') and starts_at is null and deleted_at is null;`);
     this.addSql(`create index "bookings_bookings_window_idx" on "bookings_bookings" ("tenant_id", "organization_id", "starts_at", "ends_at") where status in ('planned', 'active') and deleted_at is null;`);
+    this.addSql(`alter table "bookings_bookings" add constraint "bookings_bookings_reported_warning_chk" check (("last_reported_days_left" is null and ("last_reported_warning" is null or "last_reported_warning" = 'overdue')) or ("last_reported_days_left" is not null and "last_reported_warning" is not distinct from 'days_left'));`);
     this.addSql(`alter table "bookings_bookings" add constraint "bookings_bookings_duration_half_day_chk" check ("duration_unit" <> 'working_days' or ("duration_value" * 2) = floor("duration_value" * 2));`);
     this.addSql(`alter table "bookings_bookings" add constraint "bookings_bookings_duration_positive_chk" check ("duration_value" > 0);`);
     this.addSql(`alter table "bookings_bookings" add constraint "bookings_bookings_window_order_chk" check ("ends_at" > "starts_at");`);
@@ -68,6 +70,22 @@ export class Migration20261223142717_bookings extends Migration {
     this.addSql(`alter table "bookings_participants" add constraint "bookings_participants_subject_id_foreign" foreign key ("subject_id") references "bookings_subjects" ("id");`);
 
     this.addSql(`alter table "bookings_reported_conflicts" add constraint "bookings_reported_conflicts_participant_id_foreign" foreign key ("participant_id") references "bookings_participants" ("id") on delete cascade;`);
+  }
+
+  override down(): void | Promise<void> {
+    this.addSql(`drop table if exists "bookings_reported_conflicts" cascade;`);
+    this.addSql(`drop table if exists "bookings_participants" cascade;`);
+    this.addSql(`drop table if exists "bookings_bookings" cascade;`);
+    this.addSql(`drop table if exists "bookings_targets" cascade;`);
+    this.addSql(`drop table if exists "bookings_conflict_policy_exceptions" cascade;`);
+    this.addSql(`drop table if exists "bookings_subjects" cascade;`);
+    this.addSql(`drop table if exists "bookings_subject_categories" cascade;`);
+    this.addSql(`drop table if exists "bookings_source_severities" cascade;`);
+    this.addSql(`drop table if exists "bookings_settings" cascade;`);
+    this.addSql(`drop table if exists "bookings_scan_state" cascade;`);
+    this.addSql(`drop table if exists "bookings_provider_settings" cascade;`);
+    this.addSql(`drop table if exists "bookings_idempotency_keys" cascade;`);
+    this.addSql(`drop table if exists "bookings_holidays" cascade;`);
   }
 
 }

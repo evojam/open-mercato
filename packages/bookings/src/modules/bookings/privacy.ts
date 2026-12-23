@@ -75,7 +75,7 @@ export const privacy: PrivacyModuleDeclaration = {
       reason: 'Notification bookkeeping: participant, booking and rule identifiers with the instant reported; no names or free text.',
     },
     bookings_idempotency_keys: {
-      reason: 'Double-submit keys: a key, a payload fingerprint and a booking id, aged out by the bookings:retention-prune schedule; no personal data.',
+      reason: 'Double-submit keys: a key, a payload fingerprint, a booking id and the id of the user or page that wrote, aged out after twenty-four hours by the bookings:retention-prune schedule; identifiers only, no names or free text.',
     },
   },
 }

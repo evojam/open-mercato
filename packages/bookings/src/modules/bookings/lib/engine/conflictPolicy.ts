@@ -12,6 +12,15 @@ export function stricterMode(first: ConflictMode, second: ConflictMode): Conflic
   return MODE_STRICTNESS[first] >= MODE_STRICTNESS[second] ? first : second
 }
 
+function categoryMode(
+  categoryModes: Readonly<Record<string, ConflictMode>>,
+  categoryId: string | null | undefined,
+): ConflictMode | undefined {
+  if (!categoryId || !Object.hasOwn(categoryModes, categoryId)) return undefined
+  const mode: unknown = categoryModes[categoryId]
+  return isConflictMode(mode) ? mode : undefined
+}
+
 export function resolveConflictMode(input: {
   defaultMode: ConflictMode
   categoryModes: Readonly<Record<string, ConflictMode>>
@@ -19,6 +28,6 @@ export function resolveConflictMode(input: {
 }): ConflictMode {
   if (input.participantCategoryIds.length === 0) return input.defaultMode
   return input.participantCategoryIds
-    .map((categoryId) => (categoryId ? input.categoryModes[categoryId] : undefined) ?? input.defaultMode)
+    .map((categoryId) => categoryMode(input.categoryModes, categoryId) ?? input.defaultMode)
     .reduce(stricterMode)
 }

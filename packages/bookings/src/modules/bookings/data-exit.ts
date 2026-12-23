@@ -90,7 +90,7 @@ export const dataExit: DataExitModuleDeclaration = {
   },
   exclude: {
     'bookings:booking_idempotency_key': {
-      reason: 'Short-lived double-submit keys with a payload fingerprint; they expire after twenty-four hours and mean nothing outside the installation.',
+      reason: 'Short-lived double-submit keys with a payload fingerprint and the id of the user or page that wrote; they expire after twenty-four hours and mean nothing outside the installation.',
     },
     'bookings:booking_scan_state': {
       reason: 'Scan watermark per organization and time zone; derived bookkeeping that the next scan rebuilds.',

@@ -8,7 +8,28 @@ import {
   nextWorkingDay,
   occupiedWorkingDays,
   resolveWorkingDayWindow,
+  type WorkingCalendar,
 } from '../workingDays'
+import type { DateRange, IsoWeekday } from '../../time/types'
+import { addDaysToDate } from '../../time/zoneAdapter'
+
+const ALL_WEEKDAYS: ReadonlyArray<IsoWeekday> = [1, 2, 3, 4, 5, 6, 7]
+
+function seededRandom(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+function countDayByDay(calendar: WorkingCalendar, range: DateRange): number {
+  let count = 0
+  for (let date = range.from; date < range.to; date = addDaysToDate(date, 1)) {
+    if (isWorkingDay(calendar, date)) count += 1
+  }
+  return count
+}
 
 const weekendsFree = buildWorkingCalendar({ freeWeekdays: [6, 7], holidays: [] })
 const withHoliday = buildWorkingCalendar({ freeWeekdays: [6, 7], holidays: ['2027-01-13'] })
@@ -39,6 +60,52 @@ describe('working calendar', () => {
     expect(countWorkingDays(withHoliday, { from: '2027-01-11', to: '2027-01-18' })).toBe(4)
     expect(countWorkingDays(weekendsFree, { from: '2027-01-16', to: '2027-01-18' })).toBe(0)
     expect(countWorkingDays(weekendsFree, { from: '2027-01-11', to: '2027-01-11' })).toBe(0)
+  })
+
+  it('counts nothing for a range that ends before it starts', () => {
+    expect(countWorkingDays(weekendsFree, { from: '2027-01-18', to: '2027-01-11' })).toBe(0)
+  })
+
+  it('does not count a holiday twice, nor one that falls on a free weekday or is not a date', () => {
+    const calendar = buildWorkingCalendar({
+      freeWeekdays: [6, 7],
+      holidays: ['2027-01-13', '2027-01-13', '2027-01-16', '2027-02-30', 'soon'],
+    })
+
+    expect(countWorkingDays(calendar, { from: '2027-01-11', to: '2027-01-18' })).toBe(4)
+    expect(countWorkingDays(calendar, { from: '2027-01-13', to: '2027-01-14' })).toBe(0)
+    expect(countWorkingDays(calendar, { from: '2027-01-14', to: '2027-01-18' })).toBe(2)
+  })
+
+  it('agrees with counting day by day on random calendars and ranges', () => {
+    const random = seededRandom(20261223)
+    const pick = (limit: number) => Math.floor(random() * limit)
+    const randomDate = () => addDaysToDate('2026-01-01', pick(1500))
+
+    for (let round = 0; round < 1500; round += 1) {
+      const freeWeekdays = ALL_WEEKDAYS.filter(() => random() < 0.35)
+      const holidays = Array.from({ length: pick(40) }, randomDate)
+      const calendar = buildWorkingCalendar({ freeWeekdays, holidays })
+      const from = randomDate()
+      const range = { from, to: addDaysToDate(from, pick(900) - 30) }
+
+      expect({ range, freeWeekdays, holidays, count: countWorkingDays(calendar, range) }).toEqual({
+        range,
+        freeWeekdays,
+        holidays,
+        count: countDayByDay(calendar, range),
+      })
+    }
+  })
+
+  it('counts up to the last date the calendar knows without walking the days', () => {
+    const calendar = buildWorkingCalendar({ freeWeekdays: [6, 7], holidays: ['2027-01-13', '9999-12-30'] })
+    const startedAt = performance.now()
+    const count = countWorkingDays(calendar, { from: '2027-01-11', to: '9999-12-31' })
+
+    expect(count).toBe(2080047)
+    expect(countWorkingDays(calendar, { from: '9999-12-27', to: '9999-12-31' })).toBe(3)
+    expect(performance.now() - startedAt).toBeLessThan(250)
   })
 })
 

@@ -1,6 +1,7 @@
 import {
   addDaysToDate,
   canResolveTimeZone,
+  canonicalTimeZoneName,
   dateAt,
   daysBetween,
   isBareDate,
@@ -64,6 +65,81 @@ describe('time zone names', () => {
     expect(isTimeZoneName('Europe/Atlantis')).toBe(false)
     expect(isTimeZoneName('')).toBe(false)
     expect(isTimeZoneName(null)).toBe(false)
+  })
+
+  it('gives the spelling to store, whatever the letter case of the name given', () => {
+    expect(canonicalTimeZoneName('europe/warsaw')).toBe('Europe/Warsaw')
+    expect(canonicalTimeZoneName('EUROPE/WARSAW')).toBe('Europe/Warsaw')
+    expect(canonicalTimeZoneName('Europe/Warsaw')).toBe('Europe/Warsaw')
+    expect(canonicalTimeZoneName('america/port_of_spain')).toBe('America/Port_of_Spain')
+    expect(canonicalTimeZoneName('AFRICA/DAR_ES_SALAAM')).toBe('Africa/Dar_es_Salaam')
+    expect(canonicalTimeZoneName('america/port-au-prince')).toBe('America/Port-au-Prince')
+    expect(canonicalTimeZoneName('antarctica/dumontdurville')).toBe('Antarctica/DumontDUrville')
+    expect(canonicalTimeZoneName('america/north_dakota/new_salem')).toBe('America/North_Dakota/New_Salem')
+    expect(canonicalTimeZoneName('utc')).toBe('UTC')
+    expect(canonicalTimeZoneName('Utc')).toBe('UTC')
+  })
+
+  it('keeps the name chosen instead of the older name the runtime files it under', () => {
+    expect(canonicalTimeZoneName('Europe/Kyiv')).toBe('Europe/Kyiv')
+    expect(canonicalTimeZoneName('europe/kyiv')).toBe('Europe/Kyiv')
+    expect(canonicalTimeZoneName('Europe/kyiv')).toBe('Europe/Kyiv')
+    expect(canonicalTimeZoneName('ASIA/KOLKATA')).toBe('Asia/Kolkata')
+    expect(canonicalTimeZoneName('asia/ho_chi_minh')).toBe('Asia/Ho_Chi_Minh')
+    expect(canonicalTimeZoneName('america/argentina/buenos_aires')).toBe('America/Argentina/Buenos_Aires')
+    expect(canonicalTimeZoneName('US/Pacific')).toBe('US/Pacific')
+    expect(canonicalTimeZoneName('Australia/NSW')).toBe('Australia/NSW')
+  })
+
+  it('calls a name storable only in the spelling to store', () => {
+    expect(isTimeZoneName('europe/warsaw')).toBe(false)
+    expect(isTimeZoneName('EUROPE/WARSAW')).toBe(false)
+    expect(isTimeZoneName('utc')).toBe(false)
+    expect(isTimeZoneName('Europe/Kyiv')).toBe(true)
+  })
+
+  it('treats every spelling of a fixed offset alike: UTC is the only one', () => {
+    const fixedOffsetNames = [
+      'Etc/GMT',
+      'Etc/GMT0',
+      'Etc/GMT+0',
+      'Etc/GMT-0',
+      'Etc/GMT+3',
+      'Etc/GMT-14',
+      'Etc/UTC',
+      'Etc/Greenwich',
+      'etc/gmt',
+      'ETC/GMT+0',
+    ]
+
+    expect(fixedOffsetNames.map(canonicalTimeZoneName)).toEqual(fixedOffsetNames.map(() => null))
+    expect(fixedOffsetNames.some(isTimeZoneName)).toBe(false)
+  })
+
+  it('refuses a name without a slash other than UTC, in any letter case', () => {
+    const namesWithoutSlash = ['GMT', 'gmt', 'CET', 'cet', 'EST', 'Poland', 'Japan', 'Zulu', 'Universal', 'GMT0', 'UCT']
+
+    expect(namesWithoutSlash.map(canonicalTimeZoneName)).toEqual(namesWithoutSlash.map(() => null))
+  })
+
+  it('gives nothing to store for unknown names, padded names and non-strings', () => {
+    expect(canonicalTimeZoneName('europe/atlantis')).toBeNull()
+    expect(canonicalTimeZoneName(' Europe/Warsaw')).toBeNull()
+    expect(canonicalTimeZoneName('Europe/Warsaw ')).toBeNull()
+    expect(canonicalTimeZoneName('')).toBeNull()
+    expect(canonicalTimeZoneName(undefined)).toBeNull()
+    expect(canonicalTimeZoneName(120)).toBeNull()
+  })
+
+  it('resolves the spelling it stores to the same clock as the name given', () => {
+    const instant = new Date('2027-07-01T12:00:00.000Z')
+
+    for (const name of ['europe/warsaw', 'ASIA/KOLKATA', 'america/argentina/buenos_aires', 'utc']) {
+      const stored = canonicalTimeZoneName(name)
+
+      expect(stored).not.toBeNull()
+      expect(wallTimeAt(stored ?? '', instant)).toEqual(wallTimeAt(name, instant))
+    }
   })
 
   it('tells whether a stored zone can be resolved at all', () => {

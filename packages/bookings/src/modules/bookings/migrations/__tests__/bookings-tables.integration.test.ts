@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { randomUUID } from 'node:crypto'
 import { Client } from 'pg'
 import type { StartedTestContainer } from 'testcontainers'
-import { Migration20261223142717_bookings } from '../Migration20261223142717_bookings'
+import { pageIdempotencyScope, userIdempotencyScope } from '../../lib/idempotencyScope'
+import { Migration20261223161428_bookings } from '../Migration20261223161428_bookings'
 
 const externalDatabaseUrl = process.env.OM_BOOKINGS_PG_URL
 const describeWithPostgres = externalDatabaseUrl || process.env.OM_PG_INTEGRATION === '1' ? describe : describe.skip
@@ -23,7 +24,7 @@ const EXPECTED_TABLES = [
   'bookings_targets',
 ]
 
-type MigrationClass = { prototype: { up(): void | Promise<void> } }
+type MigrationClass = { prototype: { up(): void | Promise<void>; down(): void | Promise<void> } }
 
 type Scope = { tenantId: string; organizationId: string }
 
@@ -32,6 +33,8 @@ type BookingOverrides = {
   endsAt?: string | null
   durationValue?: string
   durationUnit?: string
+  lastReportedWarning?: string | null
+  lastReportedDaysLeft?: number | null
 }
 
 describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
@@ -48,11 +51,11 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
     return { tenantId: randomUUID(), organizationId: randomUUID() }
   }
 
-  async function migrateUp(migrationClass: MigrationClass): Promise<void> {
+  async function migrate(migrationClass: MigrationClass, direction: 'up' | 'down'): Promise<void> {
     const migration = Object.create(migrationClass.prototype) as MigrationClass['prototype']
     const statements: string[] = []
     Object.defineProperty(migration, 'addSql', { value: (sql: string) => statements.push(sql) })
-    await migration.up()
+    await migration[direction]()
     await database().query('begin')
     try {
       for (const statement of statements) await database().query(statement)
@@ -94,8 +97,9 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
   async function insertBooking(scope: Scope, targetId: string, overrides: BookingOverrides = {}): Promise<string> {
     const result = await database().query<{ id: string }>(
       `insert into bookings_bookings
-         (tenant_id, organization_id, target_id, starts_at, ends_at, duration_value, duration_unit, expected_start_at, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, '2027-01-11T07:00:00Z', now(), now()) returning id`,
+         (tenant_id, organization_id, target_id, starts_at, ends_at, duration_value, duration_unit,
+          last_reported_warning, last_reported_days_left, expected_start_at, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, '2027-01-11T07:00:00Z', now(), now()) returning id`,
       [
         scope.tenantId,
         scope.organizationId,
@@ -104,6 +108,8 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
         overrides.endsAt === undefined ? '2027-01-14T07:00:00Z' : overrides.endsAt,
         overrides.durationValue ?? '3.0',
         overrides.durationUnit ?? 'working_days',
+        overrides.lastReportedWarning ?? null,
+        overrides.lastReportedDaysLeft ?? null,
       ],
     )
     return result.rows[0].id
@@ -158,7 +164,7 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
     schema = `bookings_migration_${randomUUID().replaceAll('-', '')}`
     await database().query(`create schema "${schema}"`)
     await database().query(`set search_path to "${schema}"`)
-    await migrateUp(Migration20261223142717_bookings)
+    await migrate(Migration20261223161428_bookings, 'up')
   })
 
   afterEach(async () => {
@@ -357,20 +363,183 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
     expect(remaining.rows).toHaveLength(0)
   })
 
-  it('accepts an idempotency key once per organization and scope', async () => {
+  it('accepts an idempotency key once per organization and writing user', async () => {
     const scope = newScope()
-    const insertKey = (keyScope: Scope, routeScope: string) =>
+    const user = userIdempotencyScope(randomUUID())
+    const insertKey = (keyScope: Scope, writerScope: string) =>
       database().query(
         `insert into bookings_idempotency_keys
            (tenant_id, organization_id, scope, idempotency_key, request_hash, booking_id, created_at)
          values ($1, $2, $3, 'key-1', 'fingerprint', $4, now())`,
-        [keyScope.tenantId, keyScope.organizationId, routeScope, randomUUID()],
+        [keyScope.tenantId, keyScope.organizationId, writerScope, randomUUID()],
       )
 
-    await insertKey(scope, 'bookings.create')
-    await expect(insertKey(scope, 'bookings.create')).rejects.toThrow(/bookings_idempotency_keys_scope_key_unique/)
-    await expect(insertKey(scope, 'bookings.place')).resolves.toBeDefined()
-    await expect(insertKey(newScope(), 'bookings.create')).resolves.toBeDefined()
+    await insertKey(scope, user)
+    await expect(insertKey(scope, user)).rejects.toThrow(/bookings_idempotency_keys_scope_key_unique/)
+    await expect(insertKey(scope, userIdempotencyScope(randomUUID()))).resolves.toBeDefined()
+    await expect(insertKey(scope, userIdempotencyScope(`api_key:${randomUUID()}`))).resolves.toBeDefined()
+    await expect(insertKey(scope, pageIdempotencyScope(randomUUID()))).resolves.toBeDefined()
+    await expect(insertKey(newScope(), user)).resolves.toBeDefined()
+  })
+
+  it('refuses an idempotency key whose scope names no user or page', async () => {
+    const scope = newScope()
+    const insertKey = (writerScope: string) =>
+      database().query(
+        `insert into bookings_idempotency_keys
+           (tenant_id, organization_id, scope, idempotency_key, request_hash, booking_id, created_at)
+         values ($1, $2, $3, 'key-1', 'fingerprint', $4, now())`,
+        [scope.tenantId, scope.organizationId, writerScope, randomUUID()],
+      )
+
+    for (const writerScope of ['bookings.create', 'user:', 'page:', 'user', `organization:${scope.organizationId}`, '']) {
+      await expect(insertKey(writerScope)).rejects.toThrow(/bookings_idempotency_keys_scope_chk/)
+    }
+  })
+
+  it('ties the last reported warning to its day count', async () => {
+    const scope = newScope()
+    const targetId = await insertTarget(scope)
+    const reported = (lastReportedWarning: string | null, lastReportedDaysLeft: number | null) =>
+      insertBooking(scope, targetId, { lastReportedWarning, lastReportedDaysLeft })
+
+    await expect(reported(null, null)).resolves.toEqual(expect.any(String))
+    await expect(reported('days_left', 3)).resolves.toEqual(expect.any(String))
+    await expect(reported('days_left', 0)).resolves.toEqual(expect.any(String))
+    await expect(reported('overdue', null)).resolves.toEqual(expect.any(String))
+    await expect(reported('overdue', 0)).rejects.toThrow(/bookings_bookings_reported_warning_chk/)
+    await expect(reported('days_left', null)).rejects.toThrow(/bookings_bookings_reported_warning_chk/)
+    await expect(reported(null, 2)).rejects.toThrow(/bookings_bookings_reported_warning_chk/)
+    await expect(reported('soon', 2)).rejects.toThrow(/bookings_bookings_reported_warning_chk/)
+    await expect(reported('soon', null)).rejects.toThrow(/bookings_bookings_reported_warning_chk/)
+  })
+
+  it('holds one holiday per organization and date', async () => {
+    const scope = newScope()
+    const insertHoliday = (holidayScope: Scope, date: string) =>
+      database().query(
+        `insert into bookings_holidays (tenant_id, organization_id, holiday_date, label, created_at)
+         values ($1, $2, $3, 'Day off', now())`,
+        [holidayScope.tenantId, holidayScope.organizationId, date],
+      )
+
+    await insertHoliday(scope, '2027-05-03')
+    await expect(insertHoliday(scope, '2027-05-03')).rejects.toThrow(/bookings_holidays_scope_date_unique/)
+    await expect(insertHoliday(scope, '2027-05-04')).resolves.toBeDefined()
+    await expect(insertHoliday(newScope(), '2027-05-03')).resolves.toBeDefined()
+  })
+
+  it('holds one conflict policy exception per organization and category', async () => {
+    const scope = newScope()
+    const otherScope = newScope()
+    const categoryId = await insertCategory(scope, 'Vehicles')
+    const insertException = (exceptionScope: Scope, exceptionCategoryId: string) =>
+      database().query(
+        `insert into bookings_conflict_policy_exceptions (tenant_id, organization_id, category_id, mode, created_at)
+         values ($1, $2, $3, 'reject', now())`,
+        [exceptionScope.tenantId, exceptionScope.organizationId, exceptionCategoryId],
+      )
+
+    await insertException(scope, categoryId)
+    await expect(insertException(scope, categoryId)).rejects.toThrow(
+      /bookings_conflict_policy_exceptions_scope_category_unique/,
+    )
+    await expect(insertException(scope, await insertCategory(scope, 'Rooms'))).resolves.toBeDefined()
+    await expect(insertException(otherScope, await insertCategory(otherScope, 'Vehicles'))).resolves.toBeDefined()
+  })
+
+  it('holds one severity setting per organization and source', async () => {
+    const scope = newScope()
+    const insertSeverity = (severityScope: Scope, sourceId: string) =>
+      database().query(
+        `insert into bookings_source_severities (tenant_id, organization_id, source_id, created_at)
+         values ($1, $2, $3, now())`,
+        [severityScope.tenantId, severityScope.organizationId, sourceId],
+      )
+
+    await insertSeverity(scope, 'unavailability')
+    await expect(insertSeverity(scope, 'unavailability')).rejects.toThrow(
+      /bookings_source_severities_scope_source_unique/,
+    )
+    await expect(insertSeverity(scope, 'maintenance')).resolves.toBeDefined()
+    await expect(insertSeverity(newScope(), 'unavailability')).resolves.toBeDefined()
+  })
+
+  it('holds one setting per organization and provider', async () => {
+    const scope = newScope()
+    const insertProvider = (providerScope: Scope, providerKey: string) =>
+      database().query(
+        `insert into bookings_provider_settings (tenant_id, organization_id, provider_key, created_at)
+         values ($1, $2, $3, now())`,
+        [providerScope.tenantId, providerScope.organizationId, providerKey],
+      )
+
+    await insertProvider(scope, 'resources')
+    await expect(insertProvider(scope, 'resources')).rejects.toThrow(
+      /bookings_provider_settings_scope_provider_unique/,
+    )
+    await expect(insertProvider(scope, 'staff')).resolves.toBeDefined()
+    await expect(insertProvider(newScope(), 'resources')).resolves.toBeDefined()
+  })
+
+  it('holds one scan watermark per organization and time zone', async () => {
+    const scope = newScope()
+    const insertScanState = (scanScope: Scope, timeZone: string) =>
+      database().query(
+        `insert into bookings_scan_state (tenant_id, organization_id, time_zone, last_processed_date, created_at)
+         values ($1, $2, $3, '2027-01-11', now())`,
+        [scanScope.tenantId, scanScope.organizationId, timeZone],
+      )
+
+    await insertScanState(scope, 'Europe/Warsaw')
+    await expect(insertScanState(scope, 'Europe/Warsaw')).rejects.toThrow(/bookings_scan_state_scope_zone_unique/)
+    await expect(insertScanState(scope, 'Asia/Tokyo')).resolves.toBeDefined()
+    await expect(insertScanState(newScope(), 'Europe/Warsaw')).resolves.toBeDefined()
+  })
+
+  it('builds the indexes that serve the lists of targets and subjects, over live rows only', async () => {
+    const indexes = await database().query<{ indexname: string; indexdef: string }>(
+      `select indexname, indexdef from pg_indexes
+       where schemaname = $1 and tablename in ('bookings_targets', 'bookings_subjects', 'bookings_participants')`,
+      [schema],
+    )
+    const definitions = new Map(indexes.rows.map((row) => [row.indexname, row.indexdef]))
+
+    expect(definitions.get('bookings_targets_scope_idx')).toContain('(tenant_id, organization_id)')
+    expect(definitions.get('bookings_targets_scope_idx')).toContain('deleted_at IS NULL')
+    expect(definitions.get('bookings_targets_customer_idx')).toContain(
+      '(tenant_id, organization_id, customer_kind, customer_id)',
+    )
+    expect(definitions.get('bookings_targets_customer_idx')).toContain('deleted_at IS NULL')
+    expect(definitions.get('bookings_subjects_scope_category_idx')).toContain(
+      '(tenant_id, organization_id, category_id, id)',
+    )
+    expect(definitions.get('bookings_subjects_scope_category_idx')).toContain('deleted_at IS NULL')
+    expect(definitions.get('bookings_subjects_provider_record_unique')).toContain(
+      '(tenant_id, organization_id, provider_key, provider_record_id)',
+    )
+    expect(definitions.get('bookings_subjects_provider_record_unique')).toContain('UNIQUE')
+    expect(definitions.get('bookings_subjects_provider_record_unique')).toContain('deleted_at IS NULL')
+    expect(definitions.get('bookings_participants_booking_idx')).toContain('(booking_id)')
+  })
+
+  it('removes every table on the way down and comes back up', async () => {
+    const scope = newScope()
+    const bookingId = await insertBooking(scope, await insertTarget(scope))
+    await insertParticipant(scope, bookingId, await insertSubject(scope, randomUUID()))
+    const tableCount = async () => {
+      const tables = await database().query(`select table_name from information_schema.tables where table_schema = $1`, [
+        schema,
+      ])
+      return tables.rows.length
+    }
+
+    await migrate(Migration20261223161428_bookings, 'down')
+    expect(await tableCount()).toBe(0)
+
+    await migrate(Migration20261223161428_bookings, 'up')
+    expect(await tableCount()).toBe(EXPECTED_TABLES.length)
+    await expect(insertTarget(scope)).resolves.toEqual(expect.any(String))
   })
 
   it('builds the partial indexes that serve the timeline and the unplaced list', async () => {

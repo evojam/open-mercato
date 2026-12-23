@@ -15,7 +15,21 @@ const MINUTE_MS = 60_000
 const DAY_MS = 24 * 60 * MINUTE_MS
 const BARE_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 const ZONE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/
-const FIXED_OFFSET_ZONE_PATTERN = /^Etc\/GMT[+-]\d/
+const FIXED_OFFSET_AREA_PATTERN = /^etc\//i
+const ZONE_WORD_PATTERN = /[A-Za-z0-9+]+/g
+
+let listedZoneSpellings: ReadonlyMap<string, string> | null = null
+
+function listedZoneSpelling(zone: string): string | undefined {
+  if (!listedZoneSpellings) {
+    listedZoneSpellings = new Map(Intl.supportedValuesOf('timeZone').map((listed) => [listed.toLowerCase(), listed]))
+  }
+  return listedZoneSpellings.get(zone.toLowerCase())
+}
+
+function capitaliseZoneWords(zone: string): string {
+  return zone.replace(ZONE_WORD_PATTERN, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+}
 
 function parseBareDate(value: string): Date | null {
   const match = BARE_DATE_PATTERN.exec(value)
@@ -67,11 +81,20 @@ export function canResolveTimeZone(zone: unknown): zone is string {
   return !Number.isNaN(tzOffset(zone, new Date(0)))
 }
 
+export function canonicalTimeZoneName(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  if (value.toUpperCase() === UTC_ZONE) return UTC_ZONE
+  if (!ZONE_NAME_PATTERN.test(value) || FIXED_OFFSET_AREA_PATTERN.test(value)) return null
+  if (!canResolveTimeZone(value)) return null
+  const listed = listedZoneSpelling(value)
+  if (listed) return listed
+  const hasOneLetterCase = value === value.toLowerCase() || value === value.toUpperCase()
+  const startsEveryWordUpperCase = (value.match(ZONE_WORD_PATTERN) ?? []).every((word) => /^[A-Z0-9+]/.test(word))
+  return hasOneLetterCase || !startsEveryWordUpperCase ? capitaliseZoneWords(value) : value
+}
+
 export function isTimeZoneName(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  if (value !== UTC_ZONE && !ZONE_NAME_PATTERN.test(value)) return false
-  if (FIXED_OFFSET_ZONE_PATTERN.test(value)) return false
-  return canResolveTimeZone(value)
+  return typeof value === 'string' && canonicalTimeZoneName(value) === value
 }
 
 export function wallTimeAt(zone: string, instant: Date): WallTime {

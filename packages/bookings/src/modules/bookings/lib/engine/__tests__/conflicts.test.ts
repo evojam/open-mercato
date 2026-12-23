@@ -174,6 +174,53 @@ describe('a reservation in an unavailability window', () => {
     expect(conflicts).toHaveLength(1)
     expect(conflicts[0].unknown).toBe(true)
   })
+
+  it('reports unknown once for a participant listed twice', () => {
+    const conflicts = detect({
+      booking: { ...booking, subjectIds: [DRIVER, EXCAVATOR, DRIVER, DRIVER] },
+      unreadableSubjectIds: [DRIVER, DRIVER],
+    })
+
+    expect(conflicts).toEqual([
+      { kind: 'unavailability', subjectId: DRIVER, window: booking.dates, other: null, severity: 'warning', unknown: true },
+    ])
+  })
+})
+
+describe('reservations and windows that only touch', () => {
+  it('reports nothing for a reservation that ends on the day this one starts, or starts on the day it ends', () => {
+    expect(
+      detect({
+        occupancies: [
+          occupancy({ bookingId: 'booking-before', dates: { from: '2027-01-08', to: '2027-01-11' } }),
+          occupancy({ bookingId: 'booking-after', dates: { from: '2027-01-14', to: '2027-01-16' } }),
+        ],
+      }),
+    ).toEqual([])
+  })
+
+  it('reports nothing for a window that ends on the day this one starts, or starts on the day it ends', () => {
+    expect(
+      detect({
+        unavailability: [
+          leave({ ruleId: 'rule-before', dates: { from: '2027-01-08', to: '2027-01-11' } }),
+          leave({ ruleId: 'rule-after', dates: { from: '2027-01-14', to: '2027-01-16' } }),
+        ],
+      }),
+    ).toEqual([])
+  })
+
+  it('reports one shared day as soon as the ranges meet by a day', () => {
+    const conflicts = detect({
+      occupancies: [occupancy({ dates: { from: '2027-01-08', to: '2027-01-12' } })],
+      unavailability: [leave({ dates: { from: '2027-01-13', to: '2027-01-16' } })],
+    })
+
+    expect(conflicts.map((conflict) => conflict.window)).toEqual([
+      { from: '2027-01-11', to: '2027-01-12' },
+      { from: '2027-01-13', to: '2027-01-14' },
+    ])
+  })
 })
 
 describe('warn or reject', () => {
@@ -240,5 +287,25 @@ describe('order of conflicts', () => {
       'booked_twice_for_target',
       'unavailability',
     ])
+  })
+
+  it('orders subjects and days by plain code-unit comparison, the same on every installation', () => {
+    const subjectIds = ['subject-a', 'subject-B', 'subject-ä', 'subject-Z']
+    const conflicts = detect({
+      booking: { ...booking, subjectIds },
+      unreadableSubjectIds: subjectIds,
+      unavailability: [],
+    })
+
+    expect(conflicts.map((conflict) => conflict.subjectId)).toEqual(['subject-B', 'subject-Z', 'subject-a', 'subject-ä'])
+
+    const sameSubject = detect({
+      occupancies: [
+        occupancy({ bookingId: 'booking-late', dates: { from: '2027-01-13', to: '2027-01-14' } }),
+        occupancy({ bookingId: 'booking-early', dates: { from: '2027-01-10', to: '2027-01-12' } }),
+      ],
+    })
+
+    expect(sameSubject.map((conflict) => conflict.window.from)).toEqual(['2027-01-11', '2027-01-13'])
   })
 })

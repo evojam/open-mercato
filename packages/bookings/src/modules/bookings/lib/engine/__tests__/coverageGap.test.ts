@@ -42,6 +42,28 @@ describe('coverage gap', () => {
     expect(gap('2027-01-19', '2027-01-19', 0).withinThreshold).toBe(true)
   })
 
+  it('at a threshold of zero stays silent on the free days before a Monday start', () => {
+    expect(gap('2027-01-15', '2027-01-18', 0)).toEqual({ state: 'days_left', daysLeft: 1, withinThreshold: false })
+    expect(gap('2027-01-16', '2027-01-18', 0)).toEqual({ state: 'days_left', daysLeft: 0, withinThreshold: false })
+    expect(gap('2027-01-17', '2027-01-18', 0)).toEqual({ state: 'days_left', daysLeft: 0, withinThreshold: false })
+    expect(gap('2027-01-18', '2027-01-18', 0)).toEqual({ state: 'days_left', daysLeft: 0, withinThreshold: true })
+    expect(gap('2027-01-19', '2027-01-18', 0)).toEqual({ state: 'overdue', withinThreshold: true })
+  })
+
+  it('at a threshold above zero still warns on the free days before the start', () => {
+    expect(gap('2027-01-16', '2027-01-18', 1)).toEqual({ state: 'days_left', daysLeft: 0, withinThreshold: true })
+    expect(gap('2027-01-17', '2027-01-18', 1)).toEqual({ state: 'days_left', daysLeft: 0, withinThreshold: true })
+    expect(gap('2027-01-15', '2027-01-18', 1)).toEqual({ state: 'days_left', daysLeft: 1, withinThreshold: true })
+    expect(gap('2027-01-14', '2027-01-18', 1)).toEqual({ state: 'days_left', daysLeft: 2, withinThreshold: false })
+  })
+
+  it('answers at once for an expected start in the year 9999', () => {
+    const startedAt = performance.now()
+
+    expect(gap('2027-01-11', '9999-12-31')).toEqual({ state: 'days_left', daysLeft: 2080049, withinThreshold: false })
+    expect(performance.now() - startedAt).toBeLessThan(250)
+  })
+
   it('judges today in the zone of the target', () => {
     const now = new Date('2027-01-19T23:30:00.000Z')
 

@@ -1,12 +1,15 @@
 import { OptionalProps } from '@mikro-orm/core'
 import { Check, Entity, Index, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy'
 import { ExactDecimalType } from '@open-mercato/shared/lib/db/exactDecimalType'
+import type { ConflictMode } from '../lib/engine/conflictPolicy'
+import type { BookingStatus } from '../lib/engine/status'
+import type { IdempotencyScope } from '../lib/idempotencyScope'
 
-export type BookingStatus = 'planned' | 'active' | 'completed' | 'cancelled' | 'no_show'
+export type { BookingStatus }
 export type BookingDurationUnit = 'working_days' | 'minutes'
 export type BookingWarningState = 'days_left' | 'overdue'
 export type BookingParticipantRole = 'performer' | 'place' | 'supporting_equipment'
-export type BookingConflictMode = 'advisory' | 'reject'
+export type BookingConflictMode = ConflictMode
 export type BookingSourceSeverityLevel = 'warning' | 'blocking'
 
 @Entity({ tableName: 'bookings_subject_categories' })
@@ -179,6 +182,11 @@ export class BookingTarget {
 @Check({
   name: 'bookings_bookings_duration_half_day_chk',
   expression: '"duration_unit" <> \'working_days\' or ("duration_value" * 2) = floor("duration_value" * 2)',
+})
+@Check({
+  name: 'bookings_bookings_reported_warning_chk',
+  expression:
+    '("last_reported_days_left" is null and ("last_reported_warning" is null or "last_reported_warning" = \'overdue\')) or ("last_reported_days_left" is not null and "last_reported_warning" is not distinct from \'days_left\')',
 })
 export class Booking {
   [OptionalProps]?:
@@ -537,6 +545,10 @@ export class BookingReportedConflict {
   name: 'bookings_idempotency_keys_scope_key_unique',
   properties: ['tenantId', 'organizationId', 'scope', 'idempotencyKey'],
 })
+@Check({
+  name: 'bookings_idempotency_keys_scope_chk',
+  expression: '"scope" like \'user:_%\' or "scope" like \'page:_%\'',
+})
 @Index({
   name: 'bookings_idempotency_keys_created_idx',
   properties: ['tenantId', 'organizationId', 'createdAt'],
@@ -554,7 +566,7 @@ export class BookingIdempotencyKey {
   organizationId!: string
 
   @Property({ type: 'text' })
-  scope!: string
+  scope!: IdempotencyScope
 
   @Property({ name: 'idempotency_key', type: 'text' })
   idempotencyKey!: string
