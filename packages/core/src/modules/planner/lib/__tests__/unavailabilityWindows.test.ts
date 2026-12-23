@@ -419,8 +419,60 @@ describe('expandUnavailabilityWindows result shape', () => {
     expect(range.start.toISOString()).toBe('2026-06-01T00:00:00.000Z')
   })
 
-  it('returns no window for no subjects or an empty range', () => {
+  it('returns no window for no subjects', () => {
     expect(expand([ownInspection, yardMaintenance], [])).toEqual([])
-    expect(expand([ownInspection, yardMaintenance], [excavator], { start: june.start, end: june.start })).toEqual([])
+  })
+
+  it.each([
+    ['an empty range at a point inside a window', '2026-06-02T09:00:00Z', '2026-06-02T09:00:00Z'],
+    ['a reversed range around a window', '2026-06-02T09:30:00Z', '2026-06-02T08:30:00Z'],
+    ['a reversed range of whole weeks', '2026-06-08T00:00:00Z', '2026-06-01T00:00:00Z'],
+    ['an invalid start', 'not a date', '2026-06-08T00:00:00Z'],
+    ['an invalid end', '2026-06-01T00:00:00Z', 'not a date'],
+    ['two invalid dates', 'not a date', 'not a date'],
+  ])('returns no window for %s, for one-off and repeating rules alike', (_label, start, end) => {
+    const range = { start: utc(start), end: utc(end) }
+    const daily = (input: Partial<PlannerUnavailabilityRule>) =>
+      rule({ id: 'daily', rrule: 'DTSTART:20260501T080000Z\nDURATION:PT2H\nRRULE:FREQ=DAILY', ...input })
+    const repeating = [
+      daily({ id: 'own-utc' }),
+      daily({ id: 'own-zoned', timezone: 'Europe/Warsaw' }),
+      daily({ id: 'yard-utc', subjectType: 'ruleset', subjectId: 'yard' }),
+      daily({ id: 'yard-zoned', subjectType: 'ruleset', subjectId: 'yard', timezone: 'Europe/Warsaw' }),
+    ]
+    expect(expand([ownInspection], [excavator], range)).toEqual([])
+    expect(expand(repeating, [excavator], range)).toEqual([])
+    expect(expand([ownInspection, ...repeating], [excavator], range)).toEqual([])
+  })
+
+  it('still returns the windows around a point once the range has a length', () => {
+    const range = { start: utc('2026-06-02T09:00:00Z'), end: utc('2026-06-02T09:00:00.001Z') }
+    const daily = rule({ id: 'daily', rrule: 'DTSTART:20260501T080000Z\nDURATION:PT2H\nRRULE:FREQ=DAILY' })
+    expect(expand([ownInspection, daily], [excavator], range).map(({ ruleId }) => ruleId)).toEqual(['daily', 'inspection'])
+  })
+
+  it('gives every subject of one schedule windows with dates of their own', () => {
+    const crane: PlannerUnavailabilitySubject = { subjectType: 'resource', subjectId: 'crane', ruleSetId: 'yard' }
+    const [first, second] = expandUnavailabilityWindows({ range: june, subjects: [excavator, crane], rules: [yardMaintenance] })
+    expect(first.start).toEqual(second.start)
+    expect(first.start).not.toBe(second.start)
+    expect(first.end).not.toBe(second.end)
+    first.start.setUTCFullYear(2000)
+    expect(second.start.toISOString()).toBe('2026-06-01T06:00:00.000Z')
+  })
+
+  it('reads one rule as a template on a schedule and from its anchor on a subject within one call', () => {
+    const rrule = 'DTSTART:20261006T070000Z\nDURATION:PT4H\nRRULE:FREQ=WEEKLY;BYDAY=TU'
+    const range = { start: utc('2026-09-29T07:15:00Z'), end: utc('2026-09-29T10:00:00Z') }
+    const tuesdays = rule({ id: 'tuesdays', subjectType: 'ruleset', subjectId: 'yard', timezone: 'Europe/Warsaw', rrule })
+    const subjects = [
+      { subjectType: 'ruleset', subjectId: 'yard' },
+      excavator,
+      { subjectType: 'resource', subjectId: 'crane', ruleSetId: 'yard' },
+    ]
+    expect(expand([tuesdays], subjects, range).map(({ subject, source }) => `${subject}/${source}`)).toEqual([
+      'resource:crane/ruleset',
+      'resource:excavator/ruleset',
+    ])
   })
 })

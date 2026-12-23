@@ -98,8 +98,21 @@ export function expandUnavailabilityWindows(params: {
   rules: PlannerUnavailabilityRule[]
 }): PlannerUnavailabilityWindow[] {
   const { range } = params
+  if (!(range.start < range.end)) return []
   const rulesByOwner = groupRulesByOwner(params.rules)
   const windows = new Map<string, PlannerUnavailabilityWindow>()
+  const occurrencesBySource: Record<PlannerUnavailabilityWindow['source'], Map<PlannerUnavailabilityRule, Occurrence[]>> = {
+    subject: new Map(),
+    ruleset: new Map(),
+  }
+
+  const occurrencesOf = (rule: PlannerUnavailabilityRule, source: PlannerUnavailabilityWindow['source']): Occurrence[] => {
+    const cached = occurrencesBySource[source].get(rule)
+    if (cached) return cached
+    const occurrences = expandRuleOccurrences(rule, range, source === 'ruleset')
+    occurrencesBySource[source].set(rule, occurrences)
+    return occurrences
+  }
 
   const collect = (
     subject: PlannerUnavailabilitySubject,
@@ -108,14 +121,13 @@ export function expandUnavailabilityWindows(params: {
   ) => {
     for (const rule of rules) {
       if (rule.kind !== 'unavailability') continue
-      for (const occurrence of expandRuleOccurrences(rule, range, source === 'ruleset')) {
+      for (const occurrence of occurrencesOf(rule, source)) {
         const key = JSON.stringify([subject.subjectType, subject.subjectId, source, rule.id, occurrence.start.getTime()])
-        if (windows.has(key)) continue
         windows.set(key, {
           subjectType: subject.subjectType,
           subjectId: subject.subjectId,
-          start: occurrence.start,
-          end: occurrence.end,
+          start: new Date(occurrence.start),
+          end: new Date(occurrence.end),
           timezone: rule.timezone,
           ruleId: rule.id,
           source,
