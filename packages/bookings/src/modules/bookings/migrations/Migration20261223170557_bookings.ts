@@ -1,8 +1,8 @@
 import { Migration } from '@mikro-orm/migrations';
 
-export class Migration20261223161428_bookings extends Migration {
+export class Migration20261223170557_bookings extends Migration {
 
-  override name = 'Migration20261223161428';
+  override name = 'Migration20261223170557';
 
   override up(): void | Promise<void> {
     this.addSql(`create table "bookings_holidays" ("id" uuid not null default gen_random_uuid(), "tenant_id" uuid not null, "organization_id" uuid not null, "holiday_date" date not null, "label" text not null, "created_at" timestamptz not null, primary key ("id"));`);
@@ -11,7 +11,7 @@ export class Migration20261223161428_bookings extends Migration {
     this.addSql(`create table "bookings_idempotency_keys" ("id" uuid not null default gen_random_uuid(), "tenant_id" uuid not null, "organization_id" uuid not null, "scope" text not null, "idempotency_key" text not null, "request_hash" text not null, "booking_id" uuid not null, "created_at" timestamptz not null, primary key ("id"));`);
     this.addSql(`create index "bookings_idempotency_keys_created_idx" on "bookings_idempotency_keys" ("tenant_id", "organization_id", "created_at");`);
     this.addSql(`alter table "bookings_idempotency_keys" add constraint "bookings_idempotency_keys_scope_key_unique" unique ("tenant_id", "organization_id", "scope", "idempotency_key");`);
-    this.addSql(`alter table "bookings_idempotency_keys" add constraint "bookings_idempotency_keys_scope_chk" check ("scope" like 'user:_%' or "scope" like 'page:_%');`);
+    this.addSql(`alter table "bookings_idempotency_keys" add constraint "bookings_idempotency_keys_scope_chk" check ("scope" like 'user:_%');`);
 
     this.addSql(`create table "bookings_provider_settings" ("id" uuid not null default gen_random_uuid(), "tenant_id" uuid not null, "organization_id" uuid not null, "provider_key" text not null, "in_use" boolean not null default true, "created_at" timestamptz not null, primary key ("id"));`);
     this.addSql(`alter table "bookings_provider_settings" add constraint "bookings_provider_settings_scope_provider_unique" unique ("tenant_id", "organization_id", "provider_key");`);

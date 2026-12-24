@@ -1,6 +1,5 @@
 import {
   isIdempotencyScope,
-  pageIdempotencyScope,
   parseIdempotencyScope,
   userIdempotencyScope,
 } from '../idempotencyScope'
@@ -15,10 +14,9 @@ describe('idempotency scope', () => {
     expect(parseIdempotencyScope(userIdempotencyScope(USER))).toEqual({ kind: 'user', id: USER })
   })
 
-  it('keeps a user and a public page with the same id apart', () => {
-    expect(pageIdempotencyScope(USER)).toBe(`page:${USER}`)
-    expect(pageIdempotencyScope(USER)).not.toBe(userIdempotencyScope(USER))
-    expect(parseIdempotencyScope(pageIdempotencyScope(USER))).toEqual({ kind: 'page', id: USER })
+  it('knows no public page as a writer before the pages exist', () => {
+    expect(parseIdempotencyScope(`page:${USER}`)).toBeNull()
+    expect(isIdempotencyScope(`page:${USER}`)).toBe(false)
   })
 
   it('keeps the whole id of a writer whose id has a colon, as an API key has', () => {
@@ -31,7 +29,6 @@ describe('idempotency scope', () => {
   it('refuses to build a scope without a writer', () => {
     expect(() => userIdempotencyScope('')).toThrow(/needs the id of the user/)
     expect(() => userIdempotencyScope('   ')).toThrow(/needs the id of the user/)
-    expect(() => pageIdempotencyScope('')).toThrow(/needs the id of the page/)
   })
 
   it('does not read a route name or a bare kind as a scope', () => {

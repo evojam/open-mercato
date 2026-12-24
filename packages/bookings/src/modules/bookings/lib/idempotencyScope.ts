@@ -1,4 +1,4 @@
-export const IDEMPOTENCY_SCOPE_KINDS = ['user', 'page'] as const
+export const IDEMPOTENCY_SCOPE_KINDS = ['user'] as const
 
 export type IdempotencyScopeKind = (typeof IDEMPOTENCY_SCOPE_KINDS)[number]
 
@@ -17,10 +17,6 @@ function buildScope(kind: IdempotencyScopeKind, id: string): IdempotencyScope {
 
 export function userIdempotencyScope(userId: string): IdempotencyScope {
   return buildScope('user', userId)
-}
-
-export function pageIdempotencyScope(pageId: string): IdempotencyScope {
-  return buildScope('page', pageId)
 }
 
 export function parseIdempotencyScope(scope: string): IdempotencyScopeOwner | null {

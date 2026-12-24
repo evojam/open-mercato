@@ -547,7 +547,7 @@ export class BookingReportedConflict {
 })
 @Check({
   name: 'bookings_idempotency_keys_scope_chk',
-  expression: '"scope" like \'user:_%\' or "scope" like \'page:_%\'',
+  expression: '"scope" like \'user:_%\'',
 })
 @Index({
   name: 'bookings_idempotency_keys_created_idx',

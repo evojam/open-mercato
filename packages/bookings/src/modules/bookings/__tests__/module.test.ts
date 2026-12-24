@@ -109,6 +109,7 @@ describe('bookings events', () => {
       'bookings.booking.changed',
       'bookings.booking.creating',
       'bookings.booking.updating',
+      'bookings.settings.updating',
     ])
   })
 })

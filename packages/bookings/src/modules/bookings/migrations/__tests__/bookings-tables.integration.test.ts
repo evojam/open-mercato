@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { randomUUID } from 'node:crypto'
 import { Client } from 'pg'
 import type { StartedTestContainer } from 'testcontainers'
-import { pageIdempotencyScope, userIdempotencyScope } from '../../lib/idempotencyScope'
-import { Migration20261223161428_bookings } from '../Migration20261223161428_bookings'
+import { userIdempotencyScope } from '../../lib/idempotencyScope'
+import { Migration20261223170557_bookings } from '../Migration20261223170557_bookings'
 
 const externalDatabaseUrl = process.env.OM_BOOKINGS_PG_URL
 const describeWithPostgres = externalDatabaseUrl || process.env.OM_PG_INTEGRATION === '1' ? describe : describe.skip
@@ -164,7 +164,7 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
     schema = `bookings_migration_${randomUUID().replaceAll('-', '')}`
     await database().query(`create schema "${schema}"`)
     await database().query(`set search_path to "${schema}"`)
-    await migrate(Migration20261223161428_bookings, 'up')
+    await migrate(Migration20261223170557_bookings, 'up')
   })
 
   afterEach(async () => {
@@ -378,11 +378,10 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
     await expect(insertKey(scope, user)).rejects.toThrow(/bookings_idempotency_keys_scope_key_unique/)
     await expect(insertKey(scope, userIdempotencyScope(randomUUID()))).resolves.toBeDefined()
     await expect(insertKey(scope, userIdempotencyScope(`api_key:${randomUUID()}`))).resolves.toBeDefined()
-    await expect(insertKey(scope, pageIdempotencyScope(randomUUID()))).resolves.toBeDefined()
     await expect(insertKey(newScope(), user)).resolves.toBeDefined()
   })
 
-  it('refuses an idempotency key whose scope names no user or page', async () => {
+  it('refuses an idempotency key whose scope names no user', async () => {
     const scope = newScope()
     const insertKey = (writerScope: string) =>
       database().query(
@@ -392,7 +391,7 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
         [scope.tenantId, scope.organizationId, writerScope, randomUUID()],
       )
 
-    for (const writerScope of ['bookings.create', 'user:', 'page:', 'user', `organization:${scope.organizationId}`, '']) {
+    for (const writerScope of ['bookings.create', 'user:', 'page:', `page:${randomUUID()}`, 'user', `organization:${scope.organizationId}`, '']) {
       await expect(insertKey(writerScope)).rejects.toThrow(/bookings_idempotency_keys_scope_chk/)
     }
   })
@@ -534,10 +533,10 @@ describeWithPostgres('Bookings tables migration against PostgreSQL', () => {
       return tables.rows.length
     }
 
-    await migrate(Migration20261223161428_bookings, 'down')
+    await migrate(Migration20261223170557_bookings, 'down')
     expect(await tableCount()).toBe(0)
 
-    await migrate(Migration20261223161428_bookings, 'up')
+    await migrate(Migration20261223170557_bookings, 'up')
     expect(await tableCount()).toBe(EXPECTED_TABLES.length)
     await expect(insertTarget(scope)).resolves.toEqual(expect.any(String))
   })

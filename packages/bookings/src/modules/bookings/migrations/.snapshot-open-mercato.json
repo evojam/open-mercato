@@ -839,8 +839,8 @@
       "checks": [
         {
           "name": "bookings_idempotency_keys_scope_chk",
-          "expression": "\"scope\" like 'user:_%' or \"scope\" like 'page:_%'",
-          "definition": "check (\"scope\" like 'user:_%' or \"scope\" like 'page:_%')"
+          "expression": "\"scope\" like 'user:_%'",
+          "definition": "check (\"scope\" like 'user:_%')"
         }
       ],
       "triggers": [],

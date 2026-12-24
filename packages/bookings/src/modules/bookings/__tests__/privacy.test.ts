@@ -98,7 +98,7 @@ describe('bookings privacy handler', () => {
 
     register(container as unknown as Parameters<typeof register>[0])
 
-    expect(Object.keys(registered)).toEqual([BOOKINGS_PRIVACY_HANDLER_KEY])
+    expect(Object.keys(registered)).toEqual([BOOKINGS_PRIVACY_HANDLER_KEY, 'bookingsAvailabilityService'])
   })
 
   it('reads and changes nothing until the tables it covers gain their routes', async () => {

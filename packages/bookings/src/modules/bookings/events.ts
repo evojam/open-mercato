@@ -23,6 +23,7 @@ const events = [
   { id: 'bookings.subject_category.created', label: 'Booking Subject Category Created', entity: 'subject_category', category: 'crud' },
   { id: 'bookings.subject_category.updated', label: 'Booking Subject Category Updated', entity: 'subject_category', category: 'crud' },
   { id: 'bookings.subject_category.deleted', label: 'Booking Subject Category Deleted', entity: 'subject_category', category: 'crud' },
+  { id: 'bookings.settings.updating', label: 'Bookings Settings Updating', entity: 'settings', category: 'lifecycle', excludeFromTriggers: true },
   { id: 'bookings.settings.updated', label: 'Bookings Settings Updated', entity: 'settings', category: 'lifecycle' },
 ] as const
 
